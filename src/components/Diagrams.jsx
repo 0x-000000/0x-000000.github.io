@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { palette } from "@/lib/chapters";
 import { FlowDot } from "./shared";
+import { TopologyTraffic } from "./Traffic";
 
 function HostNode({
   x,
@@ -10,25 +11,62 @@ function HostNode({
   color,
   right = false,
   labelPosition = "side",
+  server = false,
 }) {
   return (
     <g>
-      <rect
-        x={x - 30}
-        y={y - 22}
-        width="60"
-        height="40"
-        rx="5"
-        fill="#18181b"
-        stroke={color}
-        strokeWidth="1.5"
-      />
-      <path
-        d={`M${x - 23} ${y + 10}H${x + 23}M${x} ${y + 18}V${y + 27}M${x - 13} ${y + 27}H${x + 13}`}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.5"
-      />
+      {server ? (
+        <g>
+          <rect
+            x={x - 25}
+            y={y - 26}
+            width="50"
+            height="53"
+            rx="4"
+            fill="#18181b"
+            stroke={color}
+            strokeWidth="1.5"
+          />
+          {[-15, 0, 15].map((offset) => (
+            <g key={offset}>
+              <rect
+                x={x - 19}
+                y={y + offset - 5}
+                width="38"
+                height="10"
+                rx="2"
+                fill="#27272a"
+                stroke="#52525b"
+              />
+              <path
+                d={`M${x - 13} ${y + offset}H${x + 6}`}
+                stroke="#71717a"
+                strokeWidth="1.5"
+              />
+              <circle cx={x + 13} cy={y + offset} r="1.4" fill={color} />
+            </g>
+          ))}
+        </g>
+      ) : (
+        <g>
+          <rect
+            x={x - 30}
+            y={y - 22}
+            width="60"
+            height="40"
+            rx="5"
+            fill="#18181b"
+            stroke={color}
+            strokeWidth="1.5"
+          />
+          <path
+            d={`M${x - 23} ${y + 10}H${x + 23}M${x} ${y + 18}V${y + 27}M${x - 13} ${y + 27}H${x + 13}`}
+            fill="none"
+            stroke={color}
+            strokeWidth="1.5"
+          />
+        </g>
+      )}
       <text
         x={labelPosition === "side" ? (right ? x + 52 : x - 52) : x}
         y={
@@ -48,7 +86,7 @@ function HostNode({
   );
 }
 
-function SwitchNode({ x, y, label, labelPosition = "below" }) {
+function SwitchNode({ x, y, label, labelPosition = "below", direction }) {
   return (
     <g>
       <rect
@@ -69,16 +107,31 @@ function SwitchNode({ x, y, label, labelPosition = "below" }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {[-24, -8, 8, 24].map((offset) => (
-        <rect
-          key={offset}
-          x={x + offset - 4}
-          y={y + 13}
-          width="8"
-          height="5"
-          rx="1"
-          fill={palette.lavender}
-        />
+      {[-28, -14, 0, 14, 28].map((offset, port) => (
+        <g key={offset}>
+          <rect
+            x={x + offset - 4}
+            y={y + 13}
+            width="8"
+            height="6"
+            rx="1"
+            fill="#09090b"
+          />
+          {[0, 1].map((speed) => (
+            <circle
+              key={speed}
+              cx={x + offset - 3 + speed * 6}
+              cy={y + 11}
+              r="1.2"
+              fill={speed ? (port === 4 ? "#203027" : "#f5b971") : palette.lime}
+              data-port-led={
+                direction === undefined
+                  ? undefined
+                  : `${direction} ${port} ${speed}`
+              }
+            />
+          ))}
+        </g>
       ))}
       <text
         x={labelPosition === "side" ? x - 52 : x}
@@ -99,7 +152,7 @@ function SwitchNode({ x, y, label, labelPosition = "below" }) {
   );
 }
 
-function NarrowTopology({ running }) {
+function NarrowTopology({ running, status }) {
   return (
     <svg
       className="topology-svg"
@@ -140,47 +193,31 @@ function NarrowTopology({ running }) {
             label={`h${i + 5}`}
             color={palette.cyan}
             labelPosition="below"
-          />
-          <FlowDot
-            from={[x, 135]}
-            to={[200, 266]}
-            color={palette.lime}
-            running={running}
-            delay={i * 1.2}
-            duration={0.15}
-            repeatDelay={4.65}
-          />
-          <FlowDot
-            from={[200, 539]}
-            to={[x, 678]}
-            color={palette.cyan}
-            running={running}
-            delay={i * 1.2 + 1.65}
-            duration={3.15}
-            repeatDelay={1.65}
+            server
           />
         </g>
       ))}
       <path
-        d="M196 314V491M204 314V491"
+        d="M200 314V491"
         fill="none"
         stroke={palette.lavender}
-        strokeWidth="1.8"
+        strokeWidth="7"
       />
-      {[0, 1, 2, 3].map((i) => (
-        <FlowDot
-          key={i}
-          from={[200, 314]}
-          to={[200, 491]}
-          color={palette.lavender}
-          running={running}
-          delay={i * 1.2 + 0.15}
-          duration={1.5}
-          repeatDelay={3.3}
-        />
-      ))}
-      <SwitchNode x={200} y={290} label="s1" labelPosition="side" />
-      <SwitchNode x={200} y={515} label="s2" labelPosition="side" />
+      <TopologyTraffic running={running} narrow status={status} />
+      <SwitchNode
+        x={200}
+        y={290}
+        label="s1"
+        labelPosition="side"
+        direction={0}
+      />
+      <SwitchNode
+        x={200}
+        y={515}
+        label="s2"
+        labelPosition="side"
+        direction={1}
+      />
       <text
         x="236"
         y="397"
@@ -208,7 +245,7 @@ function NarrowTopology({ running }) {
   );
 }
 
-export function Topology({ running = true }) {
+export function Topology({ running = true, status }) {
   const [narrow, setNarrow] = useState(
     () => window.matchMedia("(max-width: 600px)").matches,
   );
@@ -221,7 +258,7 @@ export function Topology({ running = true }) {
     return () => media.removeEventListener("change", change);
   }, []);
 
-  if (narrow) return <NarrowTopology running={running} />;
+  if (narrow) return <NarrowTopology running={running} status={status} />;
 
   return (
     <svg
@@ -257,7 +294,7 @@ export function Topology({ running = true }) {
       {[90, 165, 240, 315].map((y, i) => (
         <g key={y}>
           <path
-            d={`M120 ${y}L325 200M675 200L880 ${y}`}
+            d={`M120 ${y}L325 200M675 200L885 ${y}`}
             fill="none"
             stroke="#62626c"
             strokeWidth="1.5"
@@ -269,47 +306,19 @@ export function Topology({ running = true }) {
             label={`h${i + 5}`}
             color={palette.cyan}
             right
-          />
-          <FlowDot
-            from={[120, y]}
-            to={[325, 200]}
-            color={palette.lime}
-            delay={i * 1.2}
-            duration={0.15}
-            repeatDelay={4.65}
-            running={running}
-          />
-          <FlowDot
-            from={[675, 200]}
-            to={[880, y]}
-            color={palette.cyan}
-            delay={i * 1.2 + 1.65}
-            duration={3.15}
-            repeatDelay={1.65}
-            running={running}
+            server
           />
         </g>
       ))}
       <path
-        d="M405 196H595M405 204H595"
+        d="M405 200H595"
         fill="none"
         stroke={palette.lavender}
-        strokeWidth="1.8"
+        strokeWidth="7"
       />
-      {[0, 1, 2, 3].map((i) => (
-        <FlowDot
-          key={i}
-          from={[405, 200]}
-          to={[595, 200]}
-          color={palette.lavender}
-          delay={i * 1.2 + 0.15}
-          duration={1.5}
-          repeatDelay={3.3}
-          running={running}
-        />
-      ))}
-      <SwitchNode x={365} y={200} label="s1" />
-      <SwitchNode x={635} y={200} label="s2" />
+      <TopologyTraffic running={running} narrow={false} status={status} />
+      <SwitchNode x={365} y={200} label="s1" direction={0} />
+      <SwitchNode x={635} y={200} label="s2" direction={1} />
       <text
         x="500"
         y="151"

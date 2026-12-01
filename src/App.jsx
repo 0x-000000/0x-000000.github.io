@@ -6,12 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  AnimatePresence,
-  MotionConfig,
-  motion,
-  useReducedMotion,
-} from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -101,7 +96,9 @@ export default function App() {
   const [fullscreen, setFullscreen] = useState(false);
   const stage = useRef();
   const returnFocus = useRef();
-  const reduced = useReducedMotion();
+  const [reduced, setReduced] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const running = !paused && !reduced && !hidden && !overview && !help;
 
   const restoreFocus = (event) => {
@@ -189,15 +186,19 @@ export default function App() {
       if (index >= 0) setChapter(index);
     };
     const onVisibility = () => setHidden(document.hidden);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onMotion = () => setReduced(motion.matches);
     const onFullscreen = () =>
       setFullscreen(Boolean(document.fullscreenElement));
     window.addEventListener("hashchange", onHash);
     document.addEventListener("visibilitychange", onVisibility);
+    motion.addEventListener("change", onMotion);
     document.addEventListener("fullscreenchange", onFullscreen);
 
     return () => {
       window.removeEventListener("hashchange", onHash);
       document.removeEventListener("visibilitychange", onVisibility);
+      motion.removeEventListener("change", onMotion);
       document.removeEventListener("fullscreenchange", onFullscreen);
     };
   }, []);

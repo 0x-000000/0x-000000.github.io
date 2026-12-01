@@ -1,15 +1,25 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Network, Radio, ScanSearch } from "lucide-react";
+import {
+  ArrowRight,
+  Network,
+  Radio,
+  RotateCcw,
+  ScanSearch,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Heading, Legend, FlowDot } from "./shared";
 import { Topology } from "./Diagrams";
 import { palette } from "@/lib/chapters";
 import results from "@/lib/results.json";
+import { TrafficStatus } from "./Traffic";
 
 const NetworkScene = lazy(() => import("./NetworkScene"));
 
 export function Cover({ running, next }) {
+  const status = useRef();
+  const [view, setView] = useState(0);
+
   return (
     <article className="cover">
       <div className="cover-copy">
@@ -50,8 +60,18 @@ export function Cover({ running, next }) {
           aria-label="Animated 3D dumbbell network with four sender and receiver pairs connected through a shared bottleneck"
         >
           <Suspense fallback={<Topology running={false} />}>
-            <NetworkScene running={running} />
+            <NetworkScene running={running} status={status} reset={view} />
           </Suspense>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="scene-reset"
+            aria-label="Reset 3D view"
+            title="Reset 3D view"
+            onClick={() => setView((value) => value + 1)}
+          >
+            <RotateCcw size={16} aria-hidden="true" />
+          </Button>
         </figure>
         <div className="cover-network-caption">
           <span>4 senders</span>
@@ -67,6 +87,7 @@ export function Cover({ running, next }) {
             { color: palette.lavender, label: "Bottleneck" },
           ]}
         />
+        <TrafficStatus status={status} />
       </div>
     </article>
   );
@@ -132,12 +153,15 @@ export function Setup({ running }) {
 }
 
 export function NetworkTopology({ running }) {
+  const status = useRef();
+
   return (
     <article className="chapter topology-chapter">
       <Heading title="Topology" />
       <div className="setup-network">
-        <Topology running={running} />
+        <Topology running={running} status={status} />
       </div>
+      <TrafficStatus status={status} />
       <div className="topology-details">
         <div>
           <span>Link limit</span>

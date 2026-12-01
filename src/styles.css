@@ -331,9 +331,57 @@ h3 {
 }
 
 .scene-wrap {
+  position: relative;
   width: calc(100% + 64px);
   margin-left: -32px;
   height: clamp(300px, 43vh, 540px);
+}
+
+.scene-wrap canvas {
+  cursor: grab;
+}
+
+.scene-wrap canvas:active {
+  cursor: grabbing;
+}
+
+.scene-wrap canvas:focus-visible {
+  outline: 1px solid var(--cyan);
+  outline-offset: -2px;
+}
+
+.scene-reset {
+  position: absolute;
+  right: 24px;
+  top: 0;
+  color: var(--muted);
+}
+
+.traffic-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 9px 18px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.traffic-status output {
+  color: var(--foreground);
+  display: inline-block;
+  min-width: 3ch;
+  text-align: right;
+}
+
+.traffic-drops,
+.traffic-drops output {
+  color: var(--rose);
+}
+
+.cover-visual .traffic-status {
+  margin-top: 17px;
 }
 
 .cover-network-caption {
