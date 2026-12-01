@@ -33,6 +33,19 @@ test("frame serialization follows byte size and link capacity", () => {
   assert.equal(serializationMs(66, 10), 0.0528);
 });
 
+test("the configured 40 ms round trip adds 2 ms and 18 ms access delays", () => {
+  const { packets } = record(42);
+  const data = packets.find((packet) => packet.id === 0);
+  const ack = packets.find((packet) => packet.reverse && packet.flow === 0);
+  assert.equal(data.firstDelay, 2);
+  assert.equal(data.lastDelay, 18);
+  assert.equal(ack.firstDelay, 18);
+  assert.equal(ack.lastDelay, 2);
+  assert.equal(data.service, data.arrival);
+  assert.equal(ack.service, ack.arrival);
+  assert.ok(Math.abs(ack.end - data.start - 41.5168) < 1e-9);
+});
+
 test("four concurrent senders wait for ACKs after their initial windows", () => {
   const model = createTraffic();
   trafficAt(model, 0);
@@ -258,15 +271,15 @@ test("congestion avoidance grows by about one segment per window of ACKs", () =>
 });
 
 test("propagation delay affects travel without changing the initial cable transmission", () => {
-  const short = createTraffic({ receiverDelayMs: 1 });
-  const long = createTraffic({ receiverDelayMs: 21 });
+  const short = createTraffic({ receiverDelayMs: 2 });
+  const long = createTraffic({ receiverDelayMs: 18 });
   trafficAt(short, 5);
   trafficAt(long, 5);
   const a = short.packets.find((packet) => packet.id === 0);
   const b = long.packets.find((packet) => packet.id === 0);
   assert.equal(a.service, b.service);
   assert.equal(a.sent, b.sent);
-  assert.ok(Math.abs(b.end - a.end - 20) < 1e-9);
+  assert.ok(Math.abs(b.end - a.end - 16) < 1e-9);
 });
 
 test("more bottleneck bandwidth delivers more data over the same interval", () => {
@@ -379,12 +392,12 @@ test("views have separate clocks and a paused snapshot does not advance traffic"
 
 test("port activity starts only when bits reach or leave that port", () => {
   const model = createTraffic();
-  const before = trafficAt(model, 0.9);
+  const before = trafficAt(model, 1.9);
   assert.ok(before.ports.flat().every((time) => time === -Infinity));
-  const ingress = trafficAt(model, 1.05);
-  assert.deepEqual(ingress.ports[0].slice(0, 4), [1.05, 1.05, 1.05, 1.05]);
+  const ingress = trafficAt(model, 2.05);
+  assert.deepEqual(ingress.ports[0].slice(0, 4), [2.05, 2.05, 2.05, 2.05]);
   assert.equal(ingress.ports[0][4], -Infinity);
-  const shared = trafficAt(model, 1.2);
-  assert.equal(shared.ports[0][4], 1.2);
-  assert.equal(shared.ports[1][4], 1.2);
+  const shared = trafficAt(model, 2.2);
+  assert.equal(shared.ports[0][4], 2.2);
+  assert.equal(shared.ports[1][4], 2.2);
 });

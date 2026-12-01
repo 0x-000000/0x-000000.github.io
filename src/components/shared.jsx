@@ -6,6 +6,7 @@ import {
   useSpring,
 } from "motion/react";
 import { ScanSearch } from "lucide-react";
+import results from "@/lib/results.json";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -121,6 +122,9 @@ export function Legend({ items }) {
 
 export function Capture({ type = "loss", children }) {
   const loss = type === "loss";
+  const anatomy = type === "anatomy";
+  const capture = results.captures[type];
+  const retry = results.packets.at(-1);
 
   return (
     <Dialog>
@@ -135,22 +139,34 @@ export function Capture({ type = "loss", children }) {
           <DialogTitle>
             {loss
               ? "Duplicate ACKs and fast retransmission"
-              : "The advertised receive window"}
+              : anatomy
+                ? "Inside a 1,514-byte frame"
+                : "The advertised receive window"}
           </DialogTitle>
           <DialogDescription>
             {loss
-              ? "1% random loss, run 1. Frame 143 resends sequence 47822 after repeated ACKs for the same byte."
-              : "16 KiB socket setting, 44 ms base RTT, run 1. Frame 3400 advertises a receive window of 18,824 bytes."}
+              ? `1% random loss, run ${capture.rep}. Frame ${retry.frame} resends sequence ${retry.sequence} after repeated ACKs for the same byte.`
+              : anatomy
+                ? `Frame ${capture.frame}: ${capture.tcpPayloadBytes.toLocaleString("en-US")} bytes of TCP payload and ${capture.allHeadersBytes} bytes of headers. The capture stores the first ${capture.capturedBytes} bytes of the ${capture.wireBytes.toLocaleString("en-US")}-byte frame.`
+                : `16 KiB socket buffer request, ${results.math.baseRttMs} ms configured RTT, run ${capture.rep}. Frame ${capture.frame} advertises a receive window of ${capture.advertisedBytes.toLocaleString("en-US")} bytes.`}
           </DialogDescription>
         </DialogHeader>
         <img
-          src={loss ? "fast-retransmission.png" : "receive-window.png"}
-          width={loss ? 1918 : 936}
-          height={loss ? 366 : 378}
+          src={
+            loss
+              ? "fast-retransmission.png"
+              : anatomy
+                ? "packet-anatomy.png"
+                : "receive-window.png"
+          }
+          width={capture.width}
+          height={capture.height}
           alt={
             loss
-              ? "Wireshark packet list with frames 128 to 142 marked duplicate ACK and frame 143 marked TCP Fast Retransmission"
-              : "Wireshark TCP details with calculated window size 18824 highlighted"
+              ? `Wireshark packet list with ${results.packets.length - 1} duplicate ACKs and frame ${retry.frame} marked TCP Fast Retransmission`
+              : anatomy
+                ? `Wireshark protocol details for frame ${capture.frame}, showing Ethernet, IPv4 and TCP headers`
+                : `Wireshark TCP details with calculated window size ${capture.advertisedBytes} highlighted`
           }
         />
       </DialogContent>

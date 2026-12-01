@@ -135,18 +135,18 @@ export function BufferMath({ packets, setPackets, running }) {
       <div className="math-explanation">
         <QueueDiagram packets={packets} running={running} />
         <div className="math-small-calculation">
-          <h2>TCP window needed at 44 ms RTT</h2>
+          <h2>TCP window needed at 40 ms RTT</h2>
           <div>
-            <Fraction top="10,000,000 × 0.044" bottom="8 × 1,514" /> ≈{" "}
+            <Fraction top="10,000,000 × 0.040" bottom="8 × 1,514" /> ≈{" "}
             <Value
-              value={(10000000 * 0.044) / (8 * 1514)}
-              decimals={1}
+              value={(10000000 * 0.04) / (8 * 1514)}
+              decimals={2}
               unit="frames"
               color="cyan"
             />
           </div>
           <p>
-            About 37 frames awaiting ACKs keep the link busy. The 44 ms is the
+            Round up to 34 full frames awaiting ACKs. The 40 ms is the
             configured round trip.
           </p>
         </div>
@@ -176,23 +176,23 @@ export function WindowMath({
       controls={
         <>
           <Choices
-            label="Socket buffer · KiB"
+            label="Socket buffer request · KiB"
             options={[16, 32, 64]}
             value={windowSize}
             onChange={setWindowSize}
           />
           <Choices
             label="Configured round trip · ms"
-            options={[24, 44, 84]}
+            options={[24, results.math.baseRttMs, 84]}
             value={rtt}
             onChange={setRtt}
           />
         </>
       }
-      note="W is the measured receive window, which can differ from the socket setting. Values come from the lowest-throughput run of three; the next slide shows averages."
+      note="W is H5's rwnd; H1 also obeys its congestion window, cwnd. Idle ping RTT estimates ACK timing; TCP can differ. Lowest-throughput run of three; next slide shows means."
     >
       <div className="math-working">
-        <Step label="01 · Receiver's limit on unacknowledged data">
+        <Step label="01 · H5's advertised receive window, rwnd">
           <Value
             value={sample.advertisedBytes}
             decimals={0}
@@ -200,10 +200,11 @@ export function WindowMath({
             color="cyan"
           />
           <span className="math-equation-caption">
-            receive window W · bytes
+            {sample.socketRequestedBytes / 1024} KiB requested ·{" "}
+            {sample.socketReceiveBytes / 1024} KiB Linux buffer
           </span>
         </Step>
-        <Step label="02 · Window × 8 bits/byte ÷ measured RTT">
+        <Step label="02 · Window × 8 bits/byte ÷ idle ping RTT">
           <Fraction
             top={
               <>
@@ -229,7 +230,7 @@ export function WindowMath({
           <span>=</span>
           <Value value={bound} unit="Mbps" />
         </Step>
-        <Step label="03 · Rate = min(window limit, link payload capacity)">
+        <Step label="03 · Estimate = min(window estimate, payload capacity)">
           <span>min(</span>
           <Value value={bound} />
           <span>,</span>
@@ -239,9 +240,9 @@ export function WindowMath({
         </Step>
       </div>
       <div className="math-explanation math-window-explanation">
-        <h2>Window limit or link limit?</h2>
+        <h2>Window or link capacity?</h2>
         <RateBar
-          label="Window limit · W × 8 ÷ RTT"
+          label="Receive-window estimate"
           value={bound}
           max={Math.max(12, bound)}
           color="cyan"
@@ -255,11 +256,11 @@ export function WindowMath({
           running={running}
         />
         <div className="math-answer">
-          <Metric value={rate} unit="Mbps" label="Predicted payload rate" />
+          <Metric value={rate} unit="Mbps" label="Estimated payload rate" />
           <p>
             {bound < capacity
               ? "ACKs return too slowly for this window to fill the link."
-              : "The window covers the ACK wait. Link capacity sets the rate."}
+              : "The receive window allows a full link; cwnd can still limit it."}
           </p>
         </div>
         <div className="math-measured">
@@ -458,7 +459,7 @@ export function ParkingMath({ first, setFirst, running }) {
           </strong>
         </div>
         <p className="math-subnote">
-          All flows have 44 ms configured RTT. Reno's measured rates differ from
+          All flows have 40 ms configured RTT. Reno's measured rates differ from
           this ideal split; A competes at both bottlenecks.
         </p>
       </div>

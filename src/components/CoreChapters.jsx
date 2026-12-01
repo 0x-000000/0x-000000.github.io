@@ -100,7 +100,7 @@ export function Setup({ running }) {
           </div>
           <div>
             <dt>Configured round-trip delay</dt>
-            <dd>44 ms</dd>
+            <dd>40 ms</dd>
           </div>
           <div>
             <dt>Traffic</dt>
@@ -161,7 +161,7 @@ export function NetworkTopology({ running }) {
         </div>
         <div>
           <span>Configured round-trip delay</span>
-          <strong>2 × (1 + 0 + 21) = 44 ms</strong>
+          <strong>2 × (2 + 0 + 18) = 40 ms</strong>
         </div>
       </div>
     </article>
@@ -272,7 +272,10 @@ export function Conclusion({ restart }) {
       <div className="takeaways">
         <div className="takeaway">
           <span className="takeaway-number" data-accent="lavender">
-            69 <small>→</small> 319 <small>ms</small>
+            {results.queue.find((row) => row.packets === 37).rtt.toFixed(0)}{" "}
+            <small>→</small>{" "}
+            {results.queue.find((row) => row.packets === 400).rtt.toFixed(0)}{" "}
+            <small>ms</small>
           </span>
           <div>
             <h2>More buffer mostly added delay.</h2>
@@ -288,7 +291,14 @@ export function Conclusion({ restart }) {
         </div>
         <div className="takeaway">
           <span className="takeaway-number" data-accent="cyan">
-            23 <small>→</small> 80 <small>%</small>
+            {results.parallel
+              .find((row) => row.a === 1 && row.b === 4)
+              .share.toFixed(0)}{" "}
+            <small>→</small>{" "}
+            {results.parallel
+              .find((row) => row.a === 4 && row.b === 1)
+              .share.toFixed(0)}{" "}
+            <small>%</small>
           </span>
           <div>
             <h2>More connections meant a larger share.</h2>
@@ -305,7 +315,8 @@ export function Conclusion({ restart }) {
         </div>
         <div className="takeaway">
           <span className="takeaway-number" data-accent="lime">
-            8.01 <small>→</small> 1.94
+            {results.loss[0].throughput.toFixed(2)} <small>→</small>{" "}
+            {results.loss.at(-1).throughput.toFixed(2)}
           </span>
           <div>
             <h2>Loss reduced useful throughput.</h2>
@@ -318,7 +329,9 @@ export function Conclusion({ restart }) {
         </div>
       </div>
       <div className="closing-actions">
-        <p>174 trials. The same network, under different conditions.</p>
+        <p>
+          {results.runs} trials. The same network, under different conditions.
+        </p>
         <Button variant="outline" onClick={restart}>
           Back to setup
           <ArrowRight size={16} aria-hidden="true" />

@@ -269,7 +269,7 @@ function NarrowTopology({ running, status }) {
         100 Mbps each
       </text>
       <text x="200" y="50" textAnchor="middle" className="topology-delay">
-        1 ms one way (propagation)
+        2 ms one way (propagation)
       </text>
       {[40, 145, 250, 355].map((x, i) => (
         <g key={x}>
@@ -346,7 +346,7 @@ function NarrowTopology({ running, status }) {
         100 Mbps each
       </text>
       <text x="200" y="830" textAnchor="middle" className="topology-delay">
-        21 ms one way (propagation)
+        18 ms one way (propagation)
       </text>
     </svg>
   );
@@ -384,7 +384,7 @@ export default function Topology({ running = true, status }) {
         100 Mbps each
       </text>
       <text x="220" y="55" textAnchor="middle" className="topology-delay">
-        1 ms one way (propagation)
+        2 ms one way (propagation)
       </text>
       <text
         x="780"
@@ -396,7 +396,7 @@ export default function Topology({ running = true, status }) {
         100 Mbps each
       </text>
       <text x="780" y="55" textAnchor="middle" className="topology-delay">
-        21 ms one way (propagation)
+        18 ms one way (propagation)
       </text>
       {[90, 165, 240, 315].map((y, i) => (
         <g key={y}>

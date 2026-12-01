@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { Heading } from "./shared";
+import { Capture, Heading } from "./shared";
 import "./packet-anatomy.css";
 
 function Layer({ name, bytes, color, running, delay = 0, children }) {
@@ -24,7 +24,10 @@ function Layer({ name, bytes, color, running, delay = 0, children }) {
 export default function PacketAnatomy({ running }) {
   return (
     <article className="chapter anatomy-chapter">
-      <Heading title="Packet anatomy" />
+      <Heading
+        title="Packet anatomy"
+        aside={<Capture type="anatomy">Inspect frame</Capture>}
+      />
 
       <div className="anatomy-content">
         <figure className="anatomy-packet">

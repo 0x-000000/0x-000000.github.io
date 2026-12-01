@@ -3,8 +3,8 @@ import { dropDuration } from "./drops.js";
 export const network = {
   accessMbps: 100,
   linkMbps: 10,
-  senderDelayMs: 1,
-  receiverDelayMs: 21,
+  senderDelayMs: 2,
+  receiverDelayMs: 18,
   queuePackets: 100,
   frameBytes: 1514,
   ackBytes: 66,

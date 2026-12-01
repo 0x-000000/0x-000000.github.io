@@ -100,9 +100,9 @@ export function Buffers({ running, math = false }) {
                 </strong>
                 <p>
                   {packets === 400
-                    ? "RTT averaged 319 ms. This queue did not reach steady state during the 30-second run."
+                    ? `RTT averaged ${row.rtt.toFixed(0)} ms across the 30-second runs.`
                     : packets === 10
-                      ? "10 packets delivered 8.49 Mbps. Increasing the queue to 37 packets raised it to 9.56 Mbps."
+                      ? `10 packets delivered ${row.throughput.toFixed(2)} Mbps. A 37-packet queue delivered ${results.queue.find((item) => item.packets === 37).throughput.toFixed(2)} Mbps.`
                       : "Beyond 37 packets, extra buffering barely changed throughput."}
                 </p>
               </div>
@@ -149,14 +149,14 @@ export function Buffers({ running, math = false }) {
 
 export function Windows({ running, math = false }) {
   const [windowSize, setWindowSize] = useState(16);
-  const [rtt, setRtt] = useState(44);
+  const [rtt, setRtt] = useState(results.math.baseRttMs);
   const row = results.window.find(
     (item) => item.window === windowSize && item.rtt === rtt,
   );
   const data = [16, 32, 64].map((size) => {
     const item = { window: size };
 
-    for (const delay of [24, 44, 84]) {
+    for (const delay of [24, results.math.baseRttMs, 84]) {
       const measured = results.window.find(
         (sample) => sample.window === size && sample.rtt === delay,
       );
@@ -185,14 +185,14 @@ export function Windows({ running, math = false }) {
             <div className="exp-inspector">
               <div className="exp-control-pair">
                 <Choices
-                  label="Socket window · KiB"
+                  label="Socket buffer request · KiB"
                   options={[16, 32, 64]}
                   value={windowSize}
                   onChange={setWindowSize}
                 />
                 <Choices
                   label="Base RTT · ms"
-                  options={[24, 44, 84]}
+                  options={[24, results.math.baseRttMs, 84]}
                   value={rtt}
                   onChange={setRtt}
                 />
@@ -204,10 +204,19 @@ export function Windows({ running, math = false }) {
               />
               <WindowDiagram window={windowSize} rtt={rtt} running={running} />
               <div className="exp-finding">
-                <strong>Either the window or the link sets the rate.</strong>
+                <strong>
+                  The receive window and RTT give a rate estimate.
+                </strong>
                 <p>
-                  At 16 KiB, raising RTT from 24 to 84 ms cut the rate from 5.65
-                  to 1.65 Mbps.
+                  At 16 KiB, the measured rate was{" "}
+                  {results.window
+                    .find((item) => item.window === 16 && item.rtt === 24)
+                    .throughput.toFixed(2)}{" "}
+                  Mbps at 24 ms and{" "}
+                  {results.window
+                    .find((item) => item.window === 16 && item.rtt === 84)
+                    .throughput.toFixed(2)}{" "}
+                  Mbps at 84 ms.
                 </p>
               </div>
             </div>
@@ -218,7 +227,7 @@ export function Windows({ running, math = false }) {
                   data={data}
                   xKey="window"
                   max={11}
-                  xLabel="Socket window setting · KiB"
+                  xLabel="Socket buffer request · KiB"
                   yLabel="Payload rate · Mbps"
                   selected={windowSize}
                   running={running}
@@ -230,10 +239,10 @@ export function Windows({ running, math = false }) {
                       error: "sd24",
                     },
                     {
-                      key: "r44",
-                      label: "44 ms RTT",
+                      key: `r${results.math.baseRttMs}`,
+                      label: `${results.math.baseRttMs} ms RTT`,
                       color: palette.cyan,
-                      error: "sd44",
+                      error: `sd${results.math.baseRttMs}`,
                     },
                     {
                       key: "r84",
@@ -246,8 +255,15 @@ export function Windows({ running, math = false }) {
               </Chart>
               <div className="exp-window-capture">
                 <div>
-                  <span>Receiver ACK, 16 KiB / 44 ms run</span>
-                  <strong>18,824-byte advertised window</strong>
+                  <span>
+                    Receiver ACK, 16 KiB / {results.math.baseRttMs} ms run
+                  </span>
+                  <strong>
+                    {results.captures.window.advertisedBytes.toLocaleString(
+                      "en-US",
+                    )}
+                    -byte advertised window
+                  </strong>
                 </div>
                 <Capture type="window">Inspect window</Capture>
               </div>
@@ -267,6 +283,9 @@ export function Sharing({ running, math = false }) {
   const [connections, setConnections] = useState("4:1");
   const row = results.parallel.find(
     (item) => `${item.a}:${item.b}` === connections,
+  );
+  const leading = results.rtt.reduce((best, item) =>
+    item.throughput > best.throughput ? item : best,
   );
 
   return (
@@ -359,7 +378,15 @@ export function Sharing({ running, math = false }) {
               <div className="exp-finding">
                 <strong>More connections gave one user a larger share.</strong>
                 <p>
-                  A averaged 23% with a 1 : 4 split and 80% with a 4 : 1 split.
+                  A averaged{" "}
+                  {results.parallel
+                    .find((item) => item.a === 1 && item.b === 4)
+                    .share.toFixed(0)}
+                  % with a 1 : 4 split and{" "}
+                  {results.parallel
+                    .find((item) => item.a === 4 && item.b === 1)
+                    .share.toFixed(0)}
+                  % with a 4 : 1 split.
                 </p>
               </div>
             </section>
@@ -368,10 +395,10 @@ export function Sharing({ running, math = false }) {
               aria-label="Separate RTT fairness experiment"
             >
               <div className="exp-section-title">
-                <h2>Shorter RTT also helped.</h2>
+                <h2>RTT also affected sharing.</h2>
                 <p>
-                  Separate test: four flows, different round trips. Faster ACKs
-                  let Reno grow its window more often.
+                  Four flows, different round trips. The {leading.rtt} ms flow
+                  led at {leading.throughput.toFixed(2)} Mbps.
                 </p>
               </div>
               <div className="exp-rtt-bars">
@@ -438,7 +465,7 @@ export function Bottlenecks({ running, math = false }) {
                 onChange={setFirst}
               />
               <ParkingDiagram first={first} running={running} />
-              <ResultNote>Each flow had the same 44 ms base RTT.</ResultNote>
+              <ResultNote>Each flow had the same 40 ms base RTT.</ResultNote>
             </div>
             <div className="exp-parking-results">
               <div className="exp-section-title">
@@ -583,7 +610,10 @@ export function Udp({ running, math = false, mode = "background" }) {
                 <div className="exp-finding">
                   <strong>TCP got what UDP left.</strong>
                   <p>
-                    At 12 Mbps offered UDP, total TCP throughput fell to 0.06
+                    At 12 Mbps offered UDP, total TCP throughput was{" "}
+                    {results.udp
+                      .find((item) => item.offered === 12)
+                      .tcp.toFixed(2)}{" "}
                     Mbps.
                   </p>
                 </div>
@@ -660,7 +690,8 @@ export function Udp({ running, math = false, mode = "background" }) {
                   <strong>The rate stayed close to 64 kbps. Delay grew.</strong>
                   <p>
                     Going from 10 to 100 packets increased estimated one-way
-                    delay from 25 to 101 ms.
+                    delay from {results.udpDelay[0].delay.toFixed(0)} to{" "}
+                    {results.udpDelay.at(-1).delay.toFixed(0)} ms.
                   </p>
                 </div>
               </div>
@@ -745,7 +776,10 @@ export function Loss({ running, math = false }) {
                 </strong>
               </div>
               <div className="exp-finding">
-                <strong>8.01 Mbps became 1.94 Mbps.</strong>
+                <strong>
+                  {results.loss[0].throughput.toFixed(2)} Mbps became{" "}
+                  {results.loss.at(-1).throughput.toFixed(2)} Mbps.
+                </strong>
                 <p>
                   That was the change from 0.1% to 2% loss. The measured rates
                   stayed close to the 1 / √loss model.

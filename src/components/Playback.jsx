@@ -18,6 +18,7 @@ export function Packets({ running }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const packet = results.packets[index];
+  const retry = results.packets.at(-1);
   const retransmission = packet.kind === "retransmission";
 
   useEffect(() => {
@@ -62,7 +63,7 @@ export function Packets({ running }) {
           <svg
             viewBox="0 0 760 390"
             role="img"
-            aria-label="Packet sequence: eight duplicate acknowledgments for byte 47822 from h5 to h1, then frame 143 retransmits sequence 47822 from h1 to h5"
+            aria-label={`Packet sequence: ${results.packets.length - 1} duplicate acknowledgments for byte ${retry.sequence} from h5 to h1, then frame ${retry.frame} retransmits that sequence from h1 to h5`}
           >
             <defs>
               <marker
@@ -120,7 +121,7 @@ export function Packets({ running }) {
             />
             {results.packets.map((item, i) => {
               const data = item.kind === "retransmission";
-              const y = 74 + i * 36;
+              const y = 74 + (i * 288) / (results.packets.length - 1);
               const active = i === index;
 
               return (
@@ -159,8 +160,8 @@ export function Packets({ running }) {
                     fill={data ? palette.lime : palette.cyan}
                   >
                     {data
-                      ? "Seq 47822: fast retransmission"
-                      : `ACK 47822: duplicate ${i + 1}`}
+                      ? `Seq ${item.sequence}: fast retransmission`
+                      : `ACK ${item.ack}: duplicate ${i + 1}`}
                   </text>
                   {active && (
                     <motion.circle
@@ -218,7 +219,7 @@ export function Packets({ running }) {
             </div>
             <div>
               <dt>{retransmission ? "Sequence" : "ACK"}</dt>
-              <dd>47822</dd>
+              <dd>{retransmission ? packet.sequence : packet.ack}</dd>
             </div>
             <div>
               <dt>Direction</dt>
@@ -227,8 +228,8 @@ export function Packets({ running }) {
           </dl>
           <p className="packet-explanation">
             {retransmission
-              ? "The missing sequence is sent again, before a retransmission timeout."
-              : "The receiver is still asking for byte 47822."}
+              ? "Reno normally reacts after 3 duplicate ACKs. More ACKs can cross the capture point before the retransmission arrives."
+              : `The receiver is still asking for byte ${packet.ack}.`}
           </p>
           <div className="playback-buttons">
             <Button
@@ -258,7 +259,7 @@ export function Packets({ running }) {
             </Button>
           </div>
           <p className="capture-duration">
-            These 9 frames span only{" "}
+            These {results.packets.length} frames span only{" "}
             {(
               (results.packets.at(-1).time - results.packets[0].time) *
               1000
@@ -538,12 +539,8 @@ function RecoveryPlayer({ trace, running }) {
         </dl>
         <p>
           {trace.group === "burst"
-            ? trace.name.includes("300")
-              ? "After the 300 ms burst, cwnd fell to one packet and grew again."
-              : "The short burst reduced the window without a TCP timeout in this run."
-            : trace.name.includes("notlp")
-              ? "With probes off, the RTT-step run recorded 2 TCP timeouts."
-              : "RTT increased, but the default run recorded no TCP timeout."}
+            ? `After the ${trace.name.includes("300") ? 300 : 50} ms burst, the lowest shown cwnd was ${minimum} packet${minimum === 1 ? "" : "s"}.`
+            : `The RTT-step run recorded ${trace.counters.TcpExtTCPTimeouts} TCP timeout${trace.counters.TcpExtTCPTimeouts === 1 ? "" : "s"} with tail-loss probes ${trace.name.includes("notlp") ? "off" : "enabled"}.`}
         </p>
         <span className="counter-source">
           Timeout and probe counts come from nstat over the whole run.
@@ -572,7 +569,10 @@ export function Recovery({ running }) {
               options={[
                 { value: "burst300", label: "300 ms loss" },
                 { value: "burst50", label: "50 ms loss" },
-                { value: "step400", label: "RTT 44 → 400 ms" },
+                {
+                  value: "step400",
+                  label: `RTT ${results.math.baseRttMs} → 400 ms`,
+                },
               ]}
             />
             {scenario !== "burst50" && (
