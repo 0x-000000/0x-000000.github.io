@@ -32,6 +32,7 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix cmpe180d
       - run: npm run lint
+      - run: npm run lint --prefix cmpe180d
       - run: npx prettier --check src vite.config.js index.html
       - run: npm run build
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
