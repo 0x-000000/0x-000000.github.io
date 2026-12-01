@@ -38,7 +38,7 @@ test("floor collisions lose energy and never penetrate the floor", () => {
   }
 });
 
-test("packets remain opaque through the first bounces and fade after settling", () => {
+test("packets remain opaque through the first bounces and then fade", () => {
   let opacity = 1;
 
   for (let step = 0; step <= 100; step++) {
