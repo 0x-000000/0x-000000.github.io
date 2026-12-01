@@ -28,10 +28,10 @@ test("floor collisions lose energy and never penetrate the floor", () => {
       travel = fall.travel;
     }
 
-    assert.ok(peaks.size >= 4);
+    assert.ok(peaks.size >= 7);
 
     for (let bounce = 2; bounce < peaks.size; bounce++) {
-      assert.ok(peaks.get(bounce) <= peaks.get(bounce - 1) * 0.24);
+      assert.ok(peaks.get(bounce) <= peaks.get(bounce - 1) * 0.53);
     }
 
     assert.equal(dropAt(1, height, 8).height, 0);

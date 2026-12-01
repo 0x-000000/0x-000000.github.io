@@ -1,4 +1,4 @@
-export const dropDuration = 1800;
+export const dropDuration = 3200;
 
 export function dropAt(progress, height, id) {
   let time = (Math.max(0, progress) * dropDuration) / 1000;
@@ -20,8 +20,8 @@ export function dropAt(progress, height, id) {
     travel += horizontal * impact;
     time -= impact;
     height = 0;
-    speed = (9.81 * impact - speed) * 0.48;
-    horizontal *= 0.65;
+    speed = (9.81 * impact - speed) * 0.72;
+    horizontal *= 0.75;
     bounces++;
 
     if (speed < 0.08) {
