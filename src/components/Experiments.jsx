@@ -57,11 +57,7 @@ export function Buffers({ running, math = false }) {
 
   return (
     <article className="chapter result-chapter">
-      <Heading title={math ? "Buffer math" : "Buffer size"}>
-        {math
-          ? "Convert packets to bytes, then divide by link rate."
-          : "More buffer mainly added delay."}
-      </Heading>
+      <Heading title={math ? "Buffer math" : "Buffer size"} />
       {math ? (
         <MathPanel
           type="BufferMath"
@@ -173,11 +169,7 @@ export function Windows({ running, math = false }) {
 
   return (
     <article className="chapter result-chapter">
-      <Heading title={math ? "Window / RTT" : "Receive window"}>
-        {math
-          ? "One window of data, one round trip."
-          : "A longer round trip needs more data in flight."}
-      </Heading>
+      <Heading title={math ? "Window / RTT" : "Receive window"} />
       {math ? (
         <MathPanel
           type="WindowMath"
@@ -279,11 +271,7 @@ export function Sharing({ running, math = false }) {
 
   return (
     <article className="chapter result-chapter">
-      <Heading title={math ? "Sharing by connection" : "Sharing the link"}>
-        {math
-          ? "Each connection competes for a share of the link."
-          : "Connection count and round-trip time changed who got the bandwidth."}
-      </Heading>
+      <Heading title={math ? "Sharing by connection" : "Sharing the link"} />
       {math ? (
         <MathPanel
           type="SharingMath"
@@ -381,7 +369,10 @@ export function Sharing({ running, math = false }) {
             >
               <div className="exp-section-title">
                 <h2>Shorter RTT also helped.</h2>
-                <p>Separate experiment: 4 flows with different base RTTs.</p>
+                <p>
+                  Separate test: four flows, different round trips. Faster ACKs
+                  let Reno grow its window more often.
+                </p>
               </div>
               <div className="exp-rtt-bars">
                 {results.rtt.map((item, index) => (
@@ -408,7 +399,9 @@ export function Sharing({ running, math = false }) {
                   </div>
                 ))}
               </div>
-              <ResultNote>Mean ± standard deviation across 3 runs.</ResultNote>
+              <ResultNote>
+                3-run mean ± standard deviation, showing variation across runs.
+              </ResultNote>
             </section>
           </div>
         </>
@@ -423,11 +416,7 @@ export function Bottlenecks({ running, math = false }) {
 
   return (
     <article className="chapter result-chapter">
-      <Heading title={math ? "Sharing two links" : "Multiple bottlenecks"}>
-        {math
-          ? "Increase every flow until a link fills."
-          : "Flow A crossed both busy links."}
-      </Heading>
+      <Heading title={math ? "Sharing two links" : "Multiple bottlenecks"} />
       {math ? (
         <MathPanel
           type="ParkingMath"
@@ -533,15 +522,7 @@ export function Udp({ running, math = false, mode = "background" }) {
               ? "TCP's remaining capacity"
               : "TCP and UDP"
         }
-      >
-        {mode === "delay"
-          ? math
-            ? "Use idle and loaded ping RTT."
-            : "64 kbps of UDP alongside one Reno flow."
-          : math
-            ? "Subtract UDP from the link, then count TCP payload."
-            : "UDP kept sending while TCP backed off."}
-      </Heading>
+      />
       {math ? (
         <MathPanel
           type="UdpMath"
@@ -722,11 +703,7 @@ export function Loss({ running, math = false }) {
 
   return (
     <article className="chapter result-chapter">
-      <Heading title={math ? "Loss and throughput" : "Packet loss"}>
-        {math
-          ? "More loss makes Reno's average window smaller."
-          : "The link stayed at 10 Mbps. Useful throughput fell."}
-      </Heading>
+      <Heading title={math ? "Loss and throughput" : "Packet loss"} />
       {math ? (
         <MathPanel
           type="LossMath"

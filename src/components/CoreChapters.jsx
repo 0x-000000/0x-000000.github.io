@@ -40,11 +40,6 @@ export function Cover({ running, next, navigation, onReady, initialView }) {
             </span>
           ))}
         </h1>
-        <p>
-          Queues, shared links and packet loss.
-          <br />
-          What 174 trials tell us about TCP.
-        </p>
         <Button className="start-button" onClick={next}>
           Start presentation
           <ArrowRight size={18} aria-hidden="true" />
@@ -95,9 +90,7 @@ export function Cover({ running, next, navigation, onReady, initialView }) {
 export function Setup({ running }) {
   return (
     <article className="chapter setup-chapter">
-      <Heading title="Setup">
-        Synthetic TCP and UDP traffic in an emulated network.
-      </Heading>
+      <Heading title="Setup" />
       <div className="setup-overview">
         <dl className="setup-specs">
           <div>
@@ -111,6 +104,10 @@ export function Setup({ running }) {
           <div>
             <dt>Default queue</dt>
             <dd>100 packets, drop-tail</dd>
+          </div>
+          <div>
+            <dt>Configured round-trip delay</dt>
+            <dd>44 ms</dd>
           </div>
           <div>
             <dt>Traffic</dt>
@@ -170,8 +167,8 @@ export function NetworkTopology({ running }) {
           <strong>min(100, 10, 100) = 10 Mbps</strong>
         </div>
         <div>
-          <span>Base round-trip time</span>
-          <strong>2 × (1 + 21) = 44 ms</strong>
+          <span>Configured round-trip delay</span>
+          <strong>2 × (1 + 0 + 21) = 44 ms</strong>
         </div>
       </div>
     </article>
@@ -205,9 +202,7 @@ export function Methodology({ running }) {
 
   return (
     <article className="chapter method-chapter">
-      <Heading title="Methodology">
-        58 settings, three runs per setting.
-      </Heading>
+      <Heading title="Methodology" />
       <div className="method-flow">
         {steps.map(({ title, tools, text, Icon, color }, i) => (
           <div className="method-step" key={title} data-accent={color}>
@@ -280,9 +275,7 @@ function MiniLine({ values, color }) {
 export function Conclusion({ restart }) {
   return (
     <article className="chapter conclusion-chapter">
-      <Heading title="What the lab showed">
-        The link rate was only part of the story.
-      </Heading>
+      <Heading title="What the lab showed" />
       <div className="takeaways">
         <div className="takeaway">
           <span className="takeaway-number" data-accent="lavender">

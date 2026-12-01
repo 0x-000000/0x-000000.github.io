@@ -51,9 +51,7 @@ export function Packets({ running }) {
       <Heading
         title="Inside the capture"
         aside={<Capture>Wireshark capture</Capture>}
-      >
-        Repeated ACKs ask for the same missing byte. Then the sender resends it.
-      </Heading>
+      />
 
       <div className="packet-layout">
         <div className="packet-sequence">
@@ -590,9 +588,7 @@ export function Recovery({ running }) {
             )}
           </div>
         }
-      >
-        The window before and after the change.
-      </Heading>
+      />
       <RecoveryPlayer key={key} trace={trace} running={running} />
     </article>
   );

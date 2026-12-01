@@ -24,9 +24,7 @@ function Layer({ name, bytes, color, running, delay = 0, children }) {
 export default function PacketAnatomy({ running }) {
   return (
     <article className="chapter anatomy-chapter">
-      <Heading title="Packet anatomy">
-        Frame 143 is one full-size TCP data frame from our capture.
-      </Heading>
+      <Heading title="Packet anatomy" />
 
       <div className="anatomy-content">
         <figure className="anatomy-packet">
@@ -127,8 +125,8 @@ export default function PacketAnatomy({ running }) {
 
         <div className="anatomy-notes">
           <p>
-            14 + 20 + 32 = <strong>66 B of headers</strong>. MTU excludes the
-            Ethernet header.
+            14 + 20 + 32 = <strong>66 B of headers</strong>. The 1,500 B MTU
+            includes IP and TCP headers; Ethernet's 14 B sits outside it.
           </p>
           <p>
             Header widths enlarged. The frame model excludes FCS, preamble and

@@ -88,7 +88,7 @@ export function BufferMath({ packets, setPackets, running }) {
           onChange={setPackets}
         />
       }
-      note="Full-queue drain time is a model. The queue fills and drains during a run, so it is different from the measured average RTT."
+      note="At 10 Mbps, one 1,514 B frame takes 1.21 ms to send. The switch frees queue space when transmitting; only the sender waits for ACKs."
     >
       <div className="math-working">
         <Step label="01 · Bytes in a full queue">
@@ -100,7 +100,7 @@ export function BufferMath({ packets, setPackets, running }) {
           <span>=</span>
           <Value value={bytes} decimals={0} unit="B" color="cyan" />
         </Step>
-        <Step label="02 · Convert bytes to bits, then divide by link rate">
+        <Step label="02 · Queue drain time = bits ÷ output rate">
           <Fraction
             top={
               <>
@@ -117,7 +117,7 @@ export function BufferMath({ packets, setPackets, running }) {
           <Value value={delay} unit="ms" color="lavender" />
         </Step>
         <div className="math-drain">
-          <span>Time to empty a full queue</span>
+          <span>Time to drain a full queue if new arrivals stop</span>
           <div>
             <motion.i
               initial={false}
@@ -135,12 +135,20 @@ export function BufferMath({ packets, setPackets, running }) {
       <div className="math-explanation">
         <QueueDiagram packets={packets} running={running} />
         <div className="math-small-calculation">
-          <h2>About 37 packets fill the path.</h2>
+          <h2>TCP window needed at 44 ms RTT</h2>
           <div>
             <Fraction top="10,000,000 × 0.044" bottom="8 × 1,514" /> ≈{" "}
-            <Value value={36.33} decimals={1} unit="packets" color="cyan" />
+            <Value
+              value={(10000000 * 0.044) / (8 * 1514)}
+              decimals={1}
+              unit="frames"
+              color="cyan"
+            />
           </div>
-          <p>Bandwidth × 44 ms base RTT gives the data in flight.</p>
+          <p>
+            About 37 frames awaiting ACKs keep the link busy. The 44 ms is the
+            configured round trip.
+          </p>
         </div>
       </div>
     </Layout>
@@ -154,10 +162,11 @@ export function WindowMath({
   setRtt,
   running,
 }) {
-  const [run, setRun] = useState(1);
-  const sample = results.math.window.find(
-    (row) => row.window === windowSize && row.rtt === rtt,
-  ).runs[run - 1];
+  const sample = results.math.window
+    .find((row) => row.window === windowSize && row.rtt === rtt)
+    .runs.reduce((lowest, run) =>
+      run.measuredMbps < lowest.measuredMbps ? run : lowest,
+    );
   const bound = (sample.advertisedBytes * 8) / (sample.idleRttMs * 1000);
   const capacity = (10 * 1448) / 1514;
   const rate = Math.min(bound, capacity);
@@ -167,38 +176,34 @@ export function WindowMath({
       controls={
         <>
           <Choices
-            label="Socket window · KiB"
+            label="Socket buffer · KiB"
             options={[16, 32, 64]}
             value={windowSize}
             onChange={setWindowSize}
           />
           <Choices
-            label="Base RTT · ms"
+            label="Configured round trip · ms"
             options={[24, 44, 84]}
             value={rtt}
             onChange={setRtt}
           />
-          <Choices
-            label="Run"
-            options={[1, 2, 3]}
-            value={run}
-            onChange={setRun}
-          />
         </>
       }
-      note="W is the median advertised window measured by ss in the selected run. It is not the iperf socket setting. The next slide compares the three-run averages."
+      note="W is the measured receive window, which can differ from the socket setting. Values come from the lowest-throughput run of three; the next slide shows averages."
     >
       <div className="math-working">
-        <Step label="01 · The receiver allows this many bytes in flight">
+        <Step label="01 · Receiver's limit on unacknowledged data">
           <Value
             value={sample.advertisedBytes}
             decimals={0}
             unit="B"
             color="cyan"
           />
-          <span className="math-equation-caption">advertised window W</span>
+          <span className="math-equation-caption">
+            receive window W · bytes
+          </span>
         </Step>
-        <Step label="02 · One window of data per round trip">
+        <Step label="02 · Window × 8 bits/byte ÷ measured RTT">
           <Fraction
             top={
               <>
@@ -217,14 +222,14 @@ export function WindowMath({
                   decimals={4}
                   color="lavender"
                 />{" "}
-                <small>seconds</small>
+                <small>seconds RTT</small>
               </>
             }
           />
           <span>=</span>
           <Value value={bound} unit="Mbps" />
         </Step>
-        <Step label="03 · The smaller limit wins">
+        <Step label="03 · Rate = min(window limit, link payload capacity)">
           <span>min(</span>
           <Value value={bound} />
           <span>,</span>
@@ -236,7 +241,7 @@ export function WindowMath({
       <div className="math-explanation math-window-explanation">
         <h2>Window limit or link limit?</h2>
         <RateBar
-          label="Window ÷ RTT"
+          label="Window limit · W × 8 ÷ RTT"
           value={bound}
           max={Math.max(12, bound)}
           color="cyan"
@@ -250,16 +255,17 @@ export function WindowMath({
           running={running}
         />
         <div className="math-answer">
-          <Metric value={rate} unit="Mbps" label="Model rate for this run" />
+          <Metric value={rate} unit="Mbps" label="Predicted payload rate" />
           <p>
             {bound < capacity
-              ? "The sender runs out of allowed bytes before it can fill the link."
-              : "The window is large enough. The bottleneck link sets the rate."}
+              ? "ACKs return too slowly for this window to fill the link."
+              : "The window covers the ACK wait. Link capacity sets the rate."}
           </p>
         </div>
-        <p className="math-subnote">
-          A longer RTT makes the same window last longer and lowers W / RTT.
-        </p>
+        <div className="math-measured">
+          <span>Measured in this run</span>
+          <strong>{sample.measuredMbps.toFixed(2)} Mbps</strong>
+        </div>
       </div>
     </Layout>
   );
@@ -271,6 +277,7 @@ export function SharingMath({ connections, setConnections, running }) {
   );
   const total = row.a + row.b;
   const share = (row.a / total) * 100;
+  const capacity = (10 * 1448) / 1514;
 
   return (
     <Layout
@@ -282,10 +289,10 @@ export function SharingMath({ connections, setConnections, running }) {
           onChange={setConnections}
         />
       }
-      note="This is the equal-per-connection prediction for similar RTTs. TCP does not reserve an equal share for each user."
+      note="Each TCP connection competes separately. Similar RTTs suggest similar average rates per connection; more connections give a user more shares."
     >
       <div className="math-working">
-        <Step label="01 · Count connections, not users">
+        <Step label="01 · Count TCP connections from A and B">
           <Value value={row.a} decimals={0} unit="A" />
           <span>+</span>
           <Value value={row.b} decimals={0} unit="B" color="lavender" />
@@ -302,11 +309,15 @@ export function SharingMath({ connections, setConnections, running }) {
               transition={{ delay: i * 0.04 }}
             >
               <span>{i < row.a ? `A${i + 1}` : `B${i - row.a + 1}`}</span>
-              <small>{(9.564 / total).toFixed(2)} Mbps</small>
+              <small>{(capacity / total).toFixed(2)} Mbps</small>
             </motion.div>
           ))}
         </div>
-        <Step label="02 · User A owns this fraction of the flows">
+        <p className="math-between">
+          {capacity.toFixed(2)} Mbps of payload ÷ {total} connections ={" "}
+          {(capacity / total).toFixed(2)} Mbps each.
+        </p>
+        <Step label="02 · A's share = A's connections ÷ total connections">
           <Fraction
             top={<Value value={row.a} decimals={0} />}
             bottom={<Value value={total} decimals={0} color="cyan" />}
@@ -372,9 +383,13 @@ export function ParkingMath({ first, setFirst, running }) {
           onChange={setFirst}
         />
       }
-      note="Max-min allocation increases every active flow equally until a link fills, then continues with the remaining flows. Capacities here count TCP payload."
+      note="Ideal max-min sharing: raise all rates equally, freeze flows on a full link, then share the spare capacity. A uses both links, D only link 1, B and C only link 2."
     >
       <div className="math-working">
+        <p className="math-between">
+          Link 1: {left.toFixed(2)} Mbps payload. Link 2: {right.toFixed(2)}{" "}
+          Mbps payload.
+        </p>
         <Step
           label={
             first === 5
@@ -443,8 +458,8 @@ export function ParkingMath({ first, setFirst, running }) {
           </strong>
         </div>
         <p className="math-subnote">
-          A uses both links. In the measurements, competing on both links pushed
-          it below the ideal share.
+          All flows have 44 ms configured RTT. Reno's measured rates differ from
+          this ideal split; A competes at both bottlenecks.
         </p>
       </div>
     </Layout>

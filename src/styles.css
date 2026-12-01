@@ -226,15 +226,6 @@ h3 {
   letter-spacing: -0.055em;
 }
 
-.chapter-heading p {
-  margin-top: 13px;
-  max-width: 64ch;
-  font-size: clamp(15px, 1.2vw, 18px);
-  line-height: 1.55;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-
 .chapter-heading > .control-group {
   min-width: 0;
   max-width: 100%;
@@ -280,14 +271,6 @@ h3 {
 
 .title-line > span {
   display: block;
-}
-
-.cover-copy > p {
-  margin-top: 30px;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1.65;
-  letter-spacing: -0.015em;
 }
 
 .start-button {
@@ -490,7 +473,7 @@ h3 {
 }
 
 .setup-specs > div {
-  padding: 21px 0;
+  padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -849,49 +832,14 @@ h3 {
   font-size: 11px;
 }
 
-.packet-approach {
-  display: flex;
-  gap: 15px;
-  width: 150px;
-  height: 16px;
-  overflow: hidden;
-  align-items: center;
+.queue-entry {
+  justify-content: space-between;
 }
 
-.packet-approach i {
-  width: 9px;
-  height: 7px;
-  background: var(--lime);
-  border-radius: 1px;
-  opacity: 0.7;
-}
-
-.packet-approach i.moving {
-  animation: packet-drift 1.9s linear infinite;
-}
-
-.packet-approach i:nth-child(2) {
-  animation-delay: -0.6s;
-}
-.packet-approach i:nth-child(3) {
-  animation-delay: -1.2s;
-}
-
-@keyframes packet-drift {
-  from {
-    transform: translateX(-25px);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  to {
-    transform: translateX(90px);
-    opacity: 0;
-  }
+.queue-scale {
+  margin: -4px 0 18px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .queue-blocks {
@@ -1310,16 +1258,11 @@ kbd {
   .chapter-heading h1 {
     font-size: 40px;
   }
-  .chapter-heading p {
-    margin-top: 10px;
-    font-size: 15px;
+  .setup-specs > div {
+    padding-block: 10px;
   }
   .cover h1 {
     font-size: 82px;
-  }
-  .cover-copy > p {
-    margin-top: 22px;
-    font-size: 16px;
   }
   .cover {
     min-height: 410px;
@@ -1364,9 +1307,6 @@ kbd {
   .cover h1 {
     font-size: clamp(66px, 8.5vw, 95px);
   }
-  .cover-copy > p {
-    font-size: 16px;
-  }
   .method-flow {
     gap: 25px;
   }
@@ -1376,9 +1316,6 @@ kbd {
   }
   .chapter-heading h1 {
     font-size: 42px;
-  }
-  .chapter-heading p {
-    font-size: 15px;
   }
 }
 
@@ -1510,10 +1447,6 @@ kbd {
     font-size: clamp(60px, 15vw, 84px);
     line-height: 0.99;
   }
-  .cover-copy > p {
-    margin-top: 26px;
-    font-size: 15px;
-  }
   .start-button {
     margin-top: 23px;
   }
@@ -1543,10 +1476,6 @@ kbd {
   }
   .chapter-heading h1 {
     font-size: 35px;
-  }
-  .chapter-heading p {
-    font-size: 14px;
-    max-width: 40ch;
   }
   .chapter-heading > .control-group {
     flex-shrink: 1;

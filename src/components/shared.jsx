@@ -18,13 +18,10 @@ import {
 
 export const MotionRunning = createContext(true);
 
-export function Heading({ title, children, aside }) {
+export function Heading({ title, aside }) {
   return (
     <div className="chapter-heading">
-      <div>
-        <h1>{title}</h1>
-        {children && <p>{children}</p>}
-      </div>
+      <h1>{title}</h1>
       {aside}
     </div>
   );

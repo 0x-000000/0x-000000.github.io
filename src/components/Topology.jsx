@@ -269,7 +269,7 @@ function NarrowTopology({ running, status }) {
         100 Mbps each
       </text>
       <text x="200" y="50" textAnchor="middle" className="topology-delay">
-        1 ms
+        1 ms one way (propagation)
       </text>
       {[40, 145, 250, 355].map((x, i) => (
         <g key={x}>
@@ -321,13 +321,19 @@ function NarrowTopology({ running, status }) {
       />
       <text
         x="236"
-        y="397"
+        y="378"
         fill={palette.lavender}
         className="topology-access-speed"
       >
         10 Mbps
       </text>
-      <text x="236" y="425" className="topology-delay">
+      <text x="236" y="406" className="topology-delay">
+        <tspan x="236">0 ms added </tspan>
+        <tspan x="236" dy="20">
+          propagation
+        </tspan>
+      </text>
+      <text x="236" y="454" className="topology-delay">
         100 packets
       </text>
       <text
@@ -340,7 +346,7 @@ function NarrowTopology({ running, status }) {
         100 Mbps each
       </text>
       <text x="200" y="830" textAnchor="middle" className="topology-delay">
-        21 ms
+        21 ms one way (propagation)
       </text>
     </svg>
   );
@@ -378,7 +384,7 @@ export default function Topology({ running = true, status }) {
         100 Mbps each
       </text>
       <text x="220" y="55" textAnchor="middle" className="topology-delay">
-        1 ms
+        1 ms one way (propagation)
       </text>
       <text
         x="780"
@@ -390,7 +396,7 @@ export default function Topology({ running = true, status }) {
         100 Mbps each
       </text>
       <text x="780" y="55" textAnchor="middle" className="topology-delay">
-        21 ms
+        21 ms one way (propagation)
       </text>
       {[90, 165, 240, 315].map((y, i) => (
         <g key={y}>
@@ -435,6 +441,9 @@ export default function Topology({ running = true, status }) {
         className="topology-bottleneck-speed"
       >
         10 Mbps
+      </text>
+      <text x="500" y="178" textAnchor="middle" className="topology-delay">
+        0 ms added propagation
       </text>
       <text x="500" y="284" textAnchor="middle" className="topology-delay">
         100-packet queue

@@ -4,21 +4,17 @@ import { FlowDot } from "./shared";
 import SwitchNode from "./SwitchNode";
 
 export function QueueDiagram({ packets, running }) {
-  const filled = Math.min(25, Math.round(packets / 16) + 3);
+  const filled = Math.ceil((packets / 400) * 28);
 
   return (
     <div className="queue-diagram">
       <div className="queue-entry">
-        <span>Sender</span>
-        <div className="packet-approach">
-          <i className={running ? "moving" : ""} />
-          <i className={running ? "moving" : ""} />
-          <i className={running ? "moving" : ""} />
-        </div>
+        <span>Switch queue capacity</span>
+        <span>{packets} packets</span>
       </div>
       <figure
         className="queue-blocks"
-        aria-label={`${packets}-packet queue capacity`}
+        aria-label={`${packets}-packet queue capacity on a 400-packet scale`}
       >
         {Array.from({ length: 28 }, (_, i) => (
           <motion.i
@@ -41,6 +37,7 @@ export function QueueDiagram({ packets, running }) {
           />
         ))}
       </figure>
+      <p className="queue-scale">Capacity scale: 0 to 400 packets</p>
       <div className="queue-exit">
         <span>10 Mbps</span>
         <span className="narrow-link" />
@@ -155,7 +152,7 @@ export function ParkingDiagram({ first = 5, running }) {
         fill="#a1a1aa"
         className="diagram-label"
       >
-        D: first link
+        D: link 1
       </text>
       <text
         x="475"
@@ -164,7 +161,7 @@ export function ParkingDiagram({ first = 5, running }) {
         fill={palette.cyan}
         className="diagram-label"
       >
-        B
+        B: link 2
       </text>
       <text
         x="475"
@@ -173,13 +170,13 @@ export function ParkingDiagram({ first = 5, running }) {
         fill={palette.lavender}
         className="diagram-label"
       >
-        C
+        C: link 2
       </text>
       <text x="225" y="206" textAnchor="middle" className="diagram-label">
-        {first} Mbps
+        Link 1 · {first} Mbps
       </text>
       <text x="475" y="206" textAnchor="middle" className="diagram-label">
-        10 Mbps
+        Link 2 · 10 Mbps
       </text>
       <FlowDot
         from={[100, 70]}
