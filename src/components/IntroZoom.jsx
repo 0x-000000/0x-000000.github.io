@@ -10,9 +10,9 @@ export default function IntroZoom({ transition, animate, onFinish }) {
   const { id, kind, snapshot, color, started } = transition;
 
   useLayoutEffect(() => {
-    const elapsed = Math.min(750, performance.now() - started);
+    const elapsed = Math.min(300, performance.now() - started);
 
-    if (!animate || elapsed >= 750) {
+    if (!animate || elapsed >= 300) {
       finish(id);
 
       return;
@@ -33,7 +33,7 @@ export default function IntroZoom({ transition, animate, onFinish }) {
 
     function play(element, frames) {
       const animation = element.animate(frames, {
-        duration: 750,
+        duration: 300,
         fill: "both",
         easing: "linear",
       });
@@ -67,13 +67,13 @@ export default function IntroZoom({ transition, animate, onFinish }) {
       ]);
     }
 
-    const covered = kind === "leave" ? 560 : 100;
+    const covered = kind === "leave" ? 224 : 40;
 
     if (kind === "leave") {
       play(fill, [
         { opacity: reversing ? current.fill : 0, offset: 0 },
         { opacity: 0, offset: 0.64 },
-        { opacity: 1, offset: covered / 750 },
+        { opacity: 1, offset: covered / 300 },
         { opacity: 1, offset: 1 },
       ]);
     } else if (kind === "return") {
@@ -83,19 +83,19 @@ export default function IntroZoom({ transition, animate, onFinish }) {
         { opacity: 0, offset: 1 },
       ]);
     } else {
-      const uncover = Math.min(650, Math.max(100, elapsed));
+      const uncover = Math.min(260, Math.max(40, elapsed));
       play(fill, [
         { opacity: 0, offset: 0 },
-        { opacity: 1, offset: 100 / 750 },
-        { opacity: 1, offset: uncover / 750 },
-        { opacity: snapshot ? 0 : 1, offset: (uncover + 70) / 750 },
+        { opacity: 1, offset: 40 / 300 },
+        { opacity: 1, offset: uncover / 300 },
+        { opacity: snapshot ? 0 : 1, offset: (uncover + 28) / 300 },
         { opacity: snapshot ? 0 : 1, offset: 1 },
       ]);
     }
 
     const ending = play(layer, [
       { opacity: reversing ? current.opacity : 1, offset: 0 },
-      { opacity: 1, offset: kind === "leave" ? covered / 750 : 0.9 },
+      { opacity: 1, offset: kind === "leave" ? covered / 300 : 0.9 },
       { opacity: 0, offset: 1 },
     ]);
     const timer = window.setTimeout(
