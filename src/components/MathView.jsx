@@ -459,8 +459,8 @@ export function UdpMath({
   setQueue,
   running,
 }) {
-  if (mode === "voice") {
-    const sample = results.math.voice.find((row) => row.packets === queue);
+  if (mode === "delay") {
+    const sample = results.math.udpDelay.find((row) => row.packets === queue);
     const waiting = sample.loadedRttMs - sample.idleRttMs;
     const delay = sample.idleRttMs / 2 + waiting;
 
@@ -479,7 +479,7 @@ export function UdpMath({
         note="This estimates one-way delay from ping measurements. It assigns the added queueing delay to the forward path; it is not a direct UDP timestamp measurement."
       >
         <div className="math-working">
-          <Step label="01 · Separate propagation from waiting">
+          <Step label="01 · Find the added RTT">
             <Value value={sample.loadedRttMs} color="lavender" />
             <span>−</span>
             <Value value={sample.idleRttMs} color="cyan" />
@@ -489,7 +489,7 @@ export function UdpMath({
           <p className="math-between">
             Loaded RTT minus idle RTT gives the added queueing delay.
           </p>
-          <Step label="02 · One-way propagation + forward queue">
+          <Step label="02 · Half the idle RTT + added RTT">
             <Fraction
               top={<Value value={sample.idleRttMs} color="cyan" />}
               bottom="2"
@@ -503,7 +503,7 @@ export function UdpMath({
         <div className="math-explanation">
           <h2>Where the time went</h2>
           <RateBar
-            label="One-way propagation estimate"
+            label="Half the idle RTT"
             value={sample.idleRttMs / 2}
             max={120}
             unit="ms"
@@ -511,7 +511,7 @@ export function UdpMath({
             running={running}
           />
           <RateBar
-            label="Added queueing delay"
+            label="Added RTT under load"
             value={waiting}
             max={120}
             unit="ms"
@@ -521,10 +521,10 @@ export function UdpMath({
             <Metric
               value={delay}
               unit="ms"
-              label="Estimated one-way voice delay"
+              label="Estimated one-way delay"
               color="lavender"
             />
-            <p>Small voice packets still wait behind the TCP queue.</p>
+            <p>Small UDP packets share the same queue.</p>
           </div>
         </div>
       </Layout>

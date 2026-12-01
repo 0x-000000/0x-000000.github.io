@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5176 --strictPort",
-    "build": "vite build && npm --prefix cmpe180d run build",
+    "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5176 --strictPort",
     "lint": "oxlint src vite.config.js",
-    "test": "node --test tests/traffic.test.js",
+    "test": "node --test tests/*.test.js",
     "format": "prettier --write src tests vite.config.js index.html"
   },
   "dependencies": {

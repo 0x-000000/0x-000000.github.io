@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useIsPresent } from "motion/react";
 import {
   ArrowRight,
   Network,
@@ -9,16 +9,17 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Heading, Legend, FlowDot } from "./shared";
-import { Topology } from "./Diagrams";
 import { palette } from "@/lib/chapters";
 import results from "@/lib/results.json";
 import { TrafficStatus } from "./Traffic";
 
 const NetworkScene = lazy(() => import("./NetworkScene"));
+const Topology = lazy(() => import("./Topology"));
 
 export function Cover({ running, next }) {
   const status = useRef();
   const [view, setView] = useState(0);
+  const present = useIsPresent();
 
   return (
     <article className="cover">
@@ -59,8 +60,12 @@ export function Cover({ running, next }) {
           className="scene-wrap"
           aria-label="Animated 3D dumbbell network with four sender and receiver pairs connected through a shared bottleneck"
         >
-          <Suspense fallback={<Topology running={false} />}>
-            <NetworkScene running={running} status={status} reset={view} />
+          <Suspense fallback={null}>
+            <NetworkScene
+              running={running && present}
+              status={status}
+              reset={view}
+            />
           </Suspense>
           <Button
             variant="ghost"
@@ -154,12 +159,15 @@ export function Setup({ running }) {
 
 export function NetworkTopology({ running }) {
   const status = useRef();
+  const present = useIsPresent();
 
   return (
     <article className="chapter topology-chapter">
       <Heading title="Topology" />
       <div className="setup-network">
-        <Topology running={running} status={status} />
+        <Suspense fallback={null}>
+          <Topology running={running && present} status={status} />
+        </Suspense>
       </div>
       <TrafficStatus status={status} />
       <div className="topology-details">

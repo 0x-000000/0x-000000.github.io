@@ -14,6 +14,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { palette } from "@/lib/chapters";
 import { network, createTraffic, trafficAt } from "@/lib/traffic";
+import { dropAt } from "@/lib/drops";
 import { portLedOn, updateTrafficStatus } from "./Traffic";
 
 extend({ RoundedBoxGeometry });
@@ -1036,7 +1037,6 @@ function Packets({ links, state }) {
     () => ({
       data: new Color(palette.lime),
       ack: new Color(palette.cyan),
-      drop: new Color(palette.rose),
     }),
     [],
   );
@@ -1047,21 +1047,13 @@ function Packets({ links, state }) {
     let count = 0;
 
     state.current.active.forEach(({ packet, stage, progress }) => {
-      if (stage === "link") return;
+      if (stage === "link" || stage === "drop") return;
 
       const i = count++;
       const link = links[packet.flow];
-      let curve;
-      let amount;
-
-      if (stage === "drop") {
-        curve = packet.reverse ? link.right : link.left;
-        amount = packet.reverse ? 0 : 1;
-      } else {
-        const left = (stage === "in") !== packet.reverse;
-        curve = left ? link.left : link.right;
-        amount = packet.reverse ? 1 - progress : progress;
-      }
+      const left = (stage === "in") !== packet.reverse;
+      const curve = left ? link.left : link.right;
+      const amount = packet.reverse ? 1 - progress : progress;
 
       curve.getPoint(amount, marker.current.position);
       curve.getTangent(amount, direction.current);
@@ -1072,19 +1064,9 @@ function Packets({ links, state }) {
       marker.current.quaternion.setFromUnitVectors(axis, direction.current);
       marker.current.scale.setScalar(packet.reverse ? 0.65 : 1);
 
-      if (stage === "drop") {
-        marker.current.position.x += (packet.reverse ? 1 : -1) * progress * 0.3;
-        marker.current.position.z += progress * 0.5;
-        marker.current.position.y += Math.sin(progress * Math.PI) * 0.25;
-        marker.current.scale.multiplyScalar(1 - progress);
-      }
-
       marker.current.updateMatrix();
       mesh.current.setMatrixAt(i, marker.current.matrix);
-      mesh.current.setColorAt(
-        i,
-        colors[stage === "drop" ? "drop" : packet.reverse ? "ack" : "data"],
-      );
+      mesh.current.setColorAt(i, colors[packet.reverse ? "ack" : "data"]);
     });
 
     mesh.current.count = count;
@@ -1101,6 +1083,79 @@ function Packets({ links, state }) {
     >
       <roundedBoxGeometry args={[0.17, 0.09, 0.09, 1, 0.025]} />
       <meshBasicMaterial />
+    </instancedMesh>
+  );
+}
+
+function DroppedPackets({ links, state }) {
+  const mesh = useRef();
+  const marker = useRef(new Object3D());
+  const colors = useMemo(
+    () => new Float32Array(network.maxVisible * 4).fill(1),
+    [],
+  );
+
+  useFrame(() => {
+    let count = 0;
+
+    state.current.active.forEach(({ packet, stage, progress }) => {
+      if (stage !== "drop") return;
+
+      const curve = packet.reverse
+        ? links[packet.flow].right
+        : links[packet.flow].left;
+      curve.getPoint(packet.reverse ? 0 : 1, marker.current.position);
+      marker.current.position.y += packet.reverse ? 0.1 : 0.045;
+
+      const scale = packet.reverse ? 0.65 : 1;
+      const floor = -0.03 + 0.055 * scale;
+      const drop = dropAt(
+        progress,
+        marker.current.position.y - floor,
+        packet.id,
+      );
+      const angle = ((packet.id % 7) - 3) * 0.12;
+      marker.current.position.x +=
+        (packet.reverse ? 1 : -1) * drop.travel * Math.cos(angle);
+      marker.current.position.z += drop.travel * Math.sin(angle);
+      marker.current.position.y = floor + drop.height;
+      marker.current.scale.setScalar(scale);
+      marker.current.updateMatrix();
+      mesh.current.setMatrixAt(count, marker.current.matrix);
+      colors[count * 4 + 3] = drop.opacity;
+      count++;
+    });
+
+    mesh.current.count = count;
+
+    if (count) {
+      mesh.current.instanceMatrix.needsUpdate = true;
+      mesh.current.geometry.attributes.color.needsUpdate = true;
+    }
+  });
+
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[null, null, network.maxVisible]}
+      frustumCulled={false}
+      name="dropped-packets"
+    >
+      <sphereGeometry args={[0.055, 16, 12]}>
+        <instancedBufferAttribute
+          attach="attributes-color"
+          args={[colors, 4]}
+        />
+      </sphereGeometry>
+      <meshStandardMaterial
+        color={palette.rose}
+        emissive={palette.rose}
+        emissiveIntensity={0.2}
+        roughness={0.45}
+        vertexColors
+        transparent
+        depthWrite={false}
+      />
     </instancedMesh>
   );
 }
@@ -1368,6 +1423,7 @@ function Network({ running, status, reset }) {
       <Switch x={-1.6} state={state} direction={0} />
       <Switch x={1.6} state={state} direction={1} />
       <Packets links={links} state={state} />
+      <DroppedPackets links={links} state={state} />
     </group>
   );
 }

@@ -385,26 +385,26 @@
   transform-origin: right;
 }
 
-.exp-voice-source {
+.exp-udp-source {
   display: flex;
   align-items: center;
   gap: 16px;
   color: var(--cyan);
 }
 
-.exp-voice-source > div {
+.exp-udp-source > div {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.exp-voice-source strong {
+.exp-udp-source strong {
   font-size: 15px;
   font-weight: 450;
   color: var(--foreground);
 }
 
-.exp-voice-source span {
+.exp-udp-source span {
   font-size: 12px;
   color: var(--muted);
 }

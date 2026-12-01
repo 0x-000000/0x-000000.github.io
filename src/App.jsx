@@ -82,12 +82,18 @@ function IconButton({ label, children, ...props }) {
 }
 
 export default function App() {
-  const [chapter, setChapter] = useState(() =>
-    Math.max(
+  const [chapter, setChapter] = useState(() => {
+    let id = window.location.hash.slice(1);
+
+    if (id === "voice") id = "udp-delay";
+
+    if (id === "voice-math") id = "udp-delay-math";
+
+    return Math.max(
       0,
-      chapters.findIndex((item) => item.id === window.location.hash.slice(1)),
-    ),
-  );
+      chapters.findIndex((item) => item.id === id),
+    );
+  });
   const [direction, setDirection] = useState(1);
   const [overview, setOverview] = useState(false);
   const [help, setHelp] = useState(false);

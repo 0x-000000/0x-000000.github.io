@@ -1,3 +1,5 @@
+import { dropDuration } from "./drops.js";
+
 export const network = {
   accessMbps: 100,
   linkMbps: 10,
@@ -426,7 +428,7 @@ export function trafficAt(model, time) {
       model.packets = model.packets.filter(
         (packet) =>
           (packet.dropped ? packet.arrival : (packet.end ?? Infinity)) +
-            400 / model.settings.slowdown >
+            dropDuration / model.settings.slowdown >
           event.time,
       );
       model.pruneAt = event.time + 32;
@@ -480,7 +482,8 @@ export function trafficAt(model, time) {
           )
         : 0;
     } else if (packet.dropped) {
-      progress = ((time - packet.arrival) * model.settings.slowdown) / 400;
+      progress =
+        ((time - packet.arrival) * model.settings.slowdown) / dropDuration;
 
       if (progress >= 1) continue;
 
