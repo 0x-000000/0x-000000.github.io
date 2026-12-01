@@ -1,0 +1,317 @@
+import { lazy, Suspense } from "react";
+import { motion } from "motion/react";
+import { ArrowRight, Network, Radio, ScanSearch } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Heading, Legend, FlowDot } from "./shared";
+import { Topology } from "./Diagrams";
+import { palette } from "@/lib/chapters";
+import results from "@/lib/results.json";
+
+const NetworkScene = lazy(() => import("./NetworkScene"));
+
+export function Cover({ running, next }) {
+  return (
+    <article className="cover">
+      <div className="cover-copy">
+        <h1>
+          {["TCP", "congestion", "control."].map((line, i) => (
+            <span className="title-line" key={line}>
+              <motion.span
+                initial={running ? { y: "105%" } : false}
+                animate={{ y: 0 }}
+                transition={{
+                  delay: i * 0.08,
+                  duration: 0.65,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                {line}
+              </motion.span>
+            </span>
+          ))}
+        </h1>
+        <p>
+          Queues, shared links and packet loss.
+          <br />
+          What 174 trials tell us about TCP.
+        </p>
+        <Button className="start-button" onClick={next}>
+          Start presentation
+          <ArrowRight size={18} aria-hidden="true" />
+        </Button>
+        <div className="presenter-credit">
+          <span>Miles Nguyen</span>
+          <span>Connor Starnes</span>
+        </div>
+      </div>
+      <div className="cover-visual">
+        <figure
+          className="scene-wrap"
+          aria-label="Animated 3D dumbbell network with four sender and receiver pairs connected through a shared bottleneck"
+        >
+          <Suspense fallback={<Topology running={false} />}>
+            <NetworkScene running={running} />
+          </Suspense>
+        </figure>
+        <div className="cover-network-caption">
+          <span>4 senders</span>
+          <span className="network-caption-link" />
+          <strong>10 Mbps</strong>
+          <span className="network-caption-link" />
+          <span>4 receivers</span>
+        </div>
+        <Legend
+          items={[
+            { color: palette.lime, label: "Data" },
+            { color: palette.cyan, label: "Acknowledgments" },
+            { color: palette.lavender, label: "Bottleneck" },
+          ]}
+        />
+      </div>
+    </article>
+  );
+}
+
+export function Setup({ running }) {
+  return (
+    <article className="chapter setup-chapter">
+      <Heading title="Setup">
+        Synthetic TCP and UDP traffic in an emulated network.
+      </Heading>
+      <div className="setup-overview">
+        <dl className="setup-specs">
+          <div>
+            <dt>Network</dt>
+            <dd>Mininet + Open vSwitch</dd>
+          </div>
+          <div>
+            <dt>Congestion control</dt>
+            <dd>TCP Reno</dd>
+          </div>
+          <div>
+            <dt>Default queue</dt>
+            <dd>100 packets, drop-tail</dd>
+          </div>
+          <div>
+            <dt>Traffic</dt>
+            <dd>iperf3-generated TCP + UDP</dd>
+          </div>
+        </dl>
+        <div className="setup-pairs">
+          <h2>Four sender / receiver pairs</h2>
+          <div className="setup-pair-labels">
+            <span>Senders</span>
+            <span>Receivers</span>
+          </div>
+          {[0, 1, 2, 3].map((i) => (
+            <div className="setup-pair" key={i}>
+              <span>h{i + 1}</span>
+              <svg viewBox="0 0 240 32" aria-hidden="true">
+                <path
+                  d="M0 16H238M230 10L238 16L230 22"
+                  fill="none"
+                  stroke="#3f3f46"
+                  strokeWidth="1.5"
+                />
+                <FlowDot
+                  from={[0, 16]}
+                  to={[230, 16]}
+                  color={palette.lime}
+                  running={running}
+                  delay={i * 0.25}
+                  duration={2}
+                />
+              </svg>
+              <span>h{i + 5}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function NetworkTopology({ running }) {
+  return (
+    <article className="chapter topology-chapter">
+      <Heading title="Topology" />
+      <div className="setup-network">
+        <Topology running={running} />
+      </div>
+      <div className="topology-details">
+        <div>
+          <span>Link limit</span>
+          <strong>min(100, 10, 100) = 10 Mbps</strong>
+        </div>
+        <div>
+          <span>Base round-trip time</span>
+          <strong>2 × (1 + 21) = 44 ms</strong>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function Methodology({ running }) {
+  const steps = [
+    {
+      title: "Build",
+      tools: "Mininet + tc",
+      text: "Set bandwidth, delay, queue size and loss.",
+      Icon: Network,
+      color: "lime",
+    },
+    {
+      title: "Generate",
+      tools: "iperf3 + ping",
+      text: "Send TCP and UDP traffic. Measure rate and RTT.",
+      Icon: Radio,
+      color: "cyan",
+    },
+    {
+      title: "Inspect",
+      tools: "Wireshark + ss + nstat",
+      text: "Check packets, congestion windows and recovery counters.",
+      Icon: ScanSearch,
+      color: "lavender",
+    },
+  ];
+
+  return (
+    <article className="chapter method-chapter">
+      <Heading title="Methodology">
+        58 settings, three runs per setting.
+      </Heading>
+      <div className="method-flow">
+        {steps.map(({ title, tools, text, Icon, color }, i) => (
+          <div className="method-step" key={title} data-accent={color}>
+            <div className="method-icon">
+              <Icon size={26} strokeWidth={1.4} aria-hidden="true" />
+              {i < steps.length - 1 && <span className="method-connector" />}
+            </div>
+            <h2>{title}</h2>
+            <strong>{tools}</strong>
+            <p>{text}</p>
+          </div>
+        ))}
+      </div>
+      <div className="method-timing">
+        <div className="timing-heading">
+          <h2>One 30-second run</h2>
+          <span>Throughput measured at the receiver</span>
+        </div>
+        <div className="timing-track">
+          <span className="warmup-window">Warm-up</span>
+          <motion.span
+            className="measured-window"
+            initial={running ? { scaleX: 0 } : false}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+          >
+            Measurement window
+          </motion.span>
+        </div>
+        <div className="timing-ticks">
+          <span>0 s</span>
+          <span>5 s</span>
+          <span>30 s</span>
+        </div>
+        <p>
+          Exclude the first 5 seconds. Result charts show the mean ± standard
+          deviation of three runs; single-run views are labeled.
+        </p>
+      </div>
+    </article>
+  );
+}
+
+function MiniLine({ values, color }) {
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const points = values
+    .map(
+      (value, i) =>
+        `${8 + (i / (values.length - 1)) * 144},${48 - ((value - min) / (max - min || 1)) * 35}`,
+    )
+    .join(" ");
+
+  return (
+    <svg viewBox="0 0 160 60" className="mini-line" aria-hidden="true">
+      <polyline points={points} stroke={color} strokeWidth="2" fill="none" />
+      {points.split(" ").map((point, i) => (
+        <circle
+          key={i}
+          cx={point.split(",")[0]}
+          cy={point.split(",")[1]}
+          r="3"
+          fill={color}
+        />
+      ))}
+    </svg>
+  );
+}
+
+export function Conclusion({ restart }) {
+  return (
+    <article className="chapter conclusion-chapter">
+      <Heading title="What the lab showed">
+        The link rate was only part of the story.
+      </Heading>
+      <div className="takeaways">
+        <div className="takeaway">
+          <span className="takeaway-number" data-accent="lavender">
+            69 <small>→</small> 319 <small>ms</small>
+          </span>
+          <div>
+            <h2>More buffer mostly added delay.</h2>
+            <p>
+              Increasing the queue from 37 to 400 packets barely changed
+              throughput.
+            </p>
+          </div>
+          <MiniLine
+            values={results.queue.map((x) => x.rtt)}
+            color={palette.lavender}
+          />
+        </div>
+        <div className="takeaway">
+          <span className="takeaway-number" data-accent="cyan">
+            23 <small>→</small> 80 <small>%</small>
+          </span>
+          <div>
+            <h2>More connections meant a larger share.</h2>
+            <p>User A's share changed when connections went from 1:4 to 4:1.</p>
+          </div>
+          <MiniLine
+            values={[
+              results.parallel[1].share,
+              results.parallel[0].share,
+              results.parallel[2].share,
+            ]}
+            color={palette.cyan}
+          />
+        </div>
+        <div className="takeaway">
+          <span className="takeaway-number" data-accent="lime">
+            8.01 <small>→</small> 1.94
+          </span>
+          <div>
+            <h2>Loss reduced useful throughput.</h2>
+            <p>Mbps received as random loss increased from 0.1% to 2%.</p>
+          </div>
+          <MiniLine
+            values={results.loss.map((x) => x.throughput)}
+            color={palette.lime}
+          />
+        </div>
+      </div>
+      <div className="closing-actions">
+        <p>174 trials. The same network, under different conditions.</p>
+        <Button variant="outline" onClick={restart}>
+          Back to setup
+          <ArrowRight size={16} aria-hidden="true" />
+        </Button>
+      </div>
+    </article>
+  );
+}
