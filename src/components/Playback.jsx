@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { palette } from "@/lib/chapters";
 import results from "@/lib/results.json";
-import { Choices, Evidence, Heading, Legend } from "./shared";
+import { Choices, Capture, Heading, Legend } from "./shared";
 import "./playback.css";
 
 export function Packets({ running }) {
@@ -50,7 +50,7 @@ export function Packets({ running }) {
     <article className="chapter packet-chapter">
       <Heading
         title="Inside the capture"
-        aside={<Evidence>Wireshark capture</Evidence>}
+        aside={<Capture>Wireshark capture</Capture>}
       >
         Repeated ACKs ask for the same missing byte. Then the sender resends it.
       </Heading>

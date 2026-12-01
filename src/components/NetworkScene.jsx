@@ -15,7 +15,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { palette } from "@/lib/chapters";
 import { network, createTraffic, trafficAt } from "@/lib/traffic";
 import { dropAt } from "@/lib/drops";
-import { portLedOn, updateTrafficStatus } from "./Traffic";
+import { portLedOn } from "./Traffic";
 
 extend({ RoundedBoxGeometry });
 
@@ -164,38 +164,6 @@ function Screen({
     <mesh position={position}>
       <planeGeometry args={size} />
       <meshBasicMaterial map={texture} toneMapped={false} />
-    </mesh>
-  );
-}
-
-function DeviceLabel({ label, color = palette.cyan, z = 0.66 }) {
-  const texture = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 320;
-    canvas.height = 160;
-    const context = canvas.getContext("2d");
-    context.scale(2, 2);
-    context.fillStyle = color;
-    context.font = "500 48px 'Geist Mono Variable', monospace";
-    context.textAlign = "center";
-    context.fillText(label, 80, 56);
-    const result = new CanvasTexture(canvas);
-    result.colorSpace = SRGBColorSpace;
-
-    return result;
-  }, [label, color]);
-
-  useEffect(() => () => texture.dispose(), [texture]);
-
-  return (
-    <mesh position={[0, 0.07, z]} rotation={[-Math.PI / 4, 0, 0]}>
-      <planeGeometry args={[0.46, 0.23]} />
-      <meshBasicMaterial
-        map={texture}
-        transparent
-        depthWrite={false}
-        toneMapped={false}
-      />
     </mesh>
   );
 }
@@ -450,7 +418,7 @@ function MacBook({ label }) {
   );
 }
 
-function MacMini({ label }) {
+function MacMini() {
   return (
     <group>
       <Enclosure
@@ -488,7 +456,6 @@ function MacMini({ label }) {
         rotation={[-Math.PI / 2, 0, 0]}
         size={0.32}
       />
-      <DeviceLabel label={label} color={palette.lime} z={0.49} />
     </group>
   );
 }
@@ -537,7 +504,7 @@ function Perforations() {
   );
 }
 
-function MacPro({ label }) {
+function MacPro() {
   const handles = useMemo(
     () =>
       [-0.42, 0.42].map(
@@ -608,12 +575,11 @@ function MacPro({ label }) {
           [-0.07, 0.3, -0.539, 0.09, 0.085, 0.012],
         ]}
       />
-      <DeviceLabel label={label} z={0.69} />
     </group>
   );
 }
 
-function CylinderPro({ label }) {
+function CylinderPro() {
   return (
     <group>
       <mesh position={[0, 0.58, 0]} castShadow receiveShadow>
@@ -671,12 +637,11 @@ function CylinderPro({ label }) {
         size={0.2}
         color="#7e8589"
       />
-      <DeviceLabel label={label} z={0.54} />
     </group>
   );
 }
 
-function MacStudio({ label }) {
+function MacStudio() {
   return (
     <group>
       <Enclosure
@@ -719,12 +684,11 @@ function MacStudio({ label }) {
         rotation={[-Math.PI / 2, 0, 0]}
         size={0.42}
       />
-      <DeviceLabel label={label} />
     </group>
   );
 }
 
-function Xserve({ label }) {
+function Xserve() {
   return (
     <group>
       <Block
@@ -787,7 +751,6 @@ function Xserve({ label }) {
           0.004,
         ])}
       />
-      <DeviceLabel label={label} z={0.62} />
     </group>
   );
 }
@@ -1090,6 +1053,7 @@ function Packets({ links, state }) {
 function DroppedPackets({ links, state }) {
   const mesh = useRef();
   const marker = useRef(new Object3D());
+  const axis = useRef(new Vector3());
   const colors = useMemo(
     () => new Float32Array(network.maxVisible * 4).fill(1),
     [],
@@ -1108,17 +1072,25 @@ function DroppedPackets({ links, state }) {
       marker.current.position.y += packet.reverse ? 0.1 : 0.045;
 
       const scale = packet.reverse ? 0.65 : 1;
-      const floor = -0.03 + 0.055 * scale;
+      const radius = 0.055 * scale;
+      const floor = -0.03 + radius;
       const drop = dropAt(
         progress,
         marker.current.position.y - floor,
         packet.id,
       );
-      const angle = ((packet.id % 7) - 3) * 0.12;
-      marker.current.position.x +=
-        (packet.reverse ? 1 : -1) * drop.travel * Math.cos(angle);
-      marker.current.position.z += drop.travel * Math.sin(angle);
+      marker.current.position.x += (packet.reverse ? 1 : -1) * drop.x;
+      marker.current.position.z += drop.z;
       marker.current.position.y = floor + drop.height;
+      axis.current.set(
+        Math.sin(drop.angle),
+        0,
+        (packet.reverse ? -1 : 1) * Math.cos(drop.angle),
+      );
+      marker.current.quaternion.setFromAxisAngle(
+        axis.current,
+        drop.roll / radius,
+      );
       marker.current.scale.setScalar(scale);
       marker.current.updateMatrix();
       mesh.current.setMatrixAt(count, marker.current.matrix);
@@ -1160,9 +1132,12 @@ function DroppedPackets({ links, state }) {
   );
 }
 
-function Network({ running, status, reset }) {
+function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
   const controls = useRef();
   const transition = useRef(null);
+  const navigationValue = useRef(null);
+  const homeZoom = useRef(null);
+  const entering = useRef(navigation?.kind === "enter" && animate);
   const resetValue = useRef(reset);
   const damping = useRef(running);
   const time = useRef(0);
@@ -1225,7 +1200,7 @@ function Network({ running, status, reset }) {
     [],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const { camera, gl, invalidate } = get();
     const orbit = new OrbitControls(camera, gl.domElement);
     orbit.target.set(0, 0.15, 0);
@@ -1246,11 +1221,15 @@ function Network({ running, status, reset }) {
     );
 
     function cancelReset() {
+      if (transition.current?.id != null) return;
+
       transition.current = null;
       orbit.enableDamping = damping.current;
     }
 
     function onKey(event) {
+      if (!orbit.enabled) return;
+
       const key = event.key.toLowerCase();
 
       if (!["a", "d", "w", "s", "+", "=", "-"].includes(key)) return;
@@ -1277,25 +1256,110 @@ function Network({ running, status, reset }) {
       orbit.removeEventListener("start", cancelReset);
       orbit.removeEventListener("change", invalidate);
       transition.current = null;
+      navigationValue.current = null;
+      homeZoom.current = null;
       orbit.dispose();
     };
   }, [get]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const { camera, invalidate } = get();
-    transition.current = null;
-    controls.current.enableDamping = false;
-    controls.current.update();
-    camera.zoom = Math.min(size.width / 14.2, size.height / 8.2);
-    camera.position.set(8.5, 9.5, 14);
-    camera.lookAt(0, 0.15, 0);
+    const orbit = controls.current;
+    const zoom = Math.min(size.width / 14.2, size.height / 8.2);
+    const ratio = homeZoom.current === null ? 1 : zoom / homeZoom.current;
+    orbit.enableDamping = false;
+    orbit.minZoom = zoom * 0.7;
+    orbit.maxZoom =
+      zoom *
+      ((homeZoom.current === null && entering.current) ||
+      transition.current?.id != null
+        ? 6
+        : 3);
+
+    if (homeZoom.current === null) {
+      camera.position.set(8.5, 9.5, 14);
+      orbit.target.set(0, 0.15, 0);
+      camera.zoom = zoom;
+
+      if (entering.current) {
+        camera.position.sub(orbit.target).multiplyScalar(0.35);
+        orbit.target.set(-1.6, 0.25, 0);
+        camera.position.add(orbit.target);
+        camera.zoom *= 5;
+      }
+    } else {
+      camera.zoom *= ratio;
+    }
+
+    if (transition.current) {
+      transition.current.zoom *= ratio;
+      transition.current.toZoom *= ratio;
+    }
+
+    homeZoom.current = zoom;
     camera.updateProjectionMatrix();
-    controls.current.minZoom = camera.zoom * 0.7;
-    controls.current.maxZoom = camera.zoom * 3;
-    controls.current.update();
-    controls.current.enableDamping = damping.current;
+    orbit.update();
+    orbit.enableDamping = damping.current && !transition.current;
     invalidate();
   }, [get, size.width, size.height]);
+
+  useLayoutEffect(() => {
+    const { camera, invalidate } = get();
+    const orbit = controls.current;
+
+    if (!navigation) {
+      orbit.enabled = true;
+      orbit.maxZoom = homeZoom.current * 3;
+
+      return;
+    }
+
+    orbit.enabled = false;
+    orbit.maxZoom = homeZoom.current * 6;
+
+    if (navigation.id !== navigationValue.current) {
+      navigationValue.current = navigation.id;
+      const target =
+        navigation.kind === "leave"
+          ? new Vector3(-1.6, 0.25, 0)
+          : new Vector3(0, 0.15, 0);
+      const position =
+        navigation.kind === "leave"
+          ? camera.position
+              .clone()
+              .sub(orbit.target)
+              .multiplyScalar(0.35)
+              .add(target)
+          : new Vector3(8.5, 9.5, 14);
+      transition.current = cameraTransition(
+        camera,
+        orbit,
+        position,
+        target,
+        homeZoom.current * (navigation.kind === "leave" ? 5 : 1),
+        navigation.id,
+      );
+    }
+
+    if (!animate && transition.current) {
+      const { to, toTarget, toZoom } = transition.current;
+      orbit.target.copy(toTarget);
+      camera.position.setFromSpherical(to).add(toTarget);
+      camera.zoom = toZoom;
+      camera.updateProjectionMatrix();
+      orbit.update();
+      transition.current = null;
+      onNavigate(navigation.id);
+    }
+
+    if (!document.hidden) invalidate();
+  }, [animate, get, navigation, onNavigate]);
+
+  useEffect(() => {
+    onReady(true);
+
+    return () => onReady(false);
+  }, [onReady]);
 
   useEffect(() => {
     if (reset === resetValue.current) return;
@@ -1305,37 +1369,18 @@ function Network({ running, status, reset }) {
     time.current = 0;
     previous.current = null;
     state.current = trafficAt(traffic.current, 0);
-    updateTrafficStatus(status, state.current);
 
-    const { camera, size, invalidate } = get();
+    const { camera, invalidate } = get();
     const orbit = controls.current;
-    const position = camera.position.clone();
-    const zoom = camera.zoom;
-    orbit.enableDamping = false;
-    orbit.update();
-    camera.position.copy(position);
-    camera.zoom = zoom;
-    camera.updateProjectionMatrix();
-    orbit.update();
-    const from = new Spherical().setFromVector3(position.sub(orbit.target));
-    const to = new Spherical().setFromVector3(
-      new Vector3(8.5, 9.5, 14).sub(orbit.target),
+    transition.current = cameraTransition(
+      camera,
+      orbit,
+      new Vector3(8.5, 9.5, 14),
+      new Vector3(0, 0.15, 0),
+      homeZoom.current,
     );
-    to.theta =
-      from.theta +
-      Math.atan2(
-        Math.sin(to.theta - from.theta),
-        Math.cos(to.theta - from.theta),
-      );
-    transition.current = {
-      start: performance.now(),
-      from,
-      to,
-      zoom,
-      homeZoom: Math.min(size.width / 14.2, size.height / 8.2),
-    };
     invalidate();
-  }, [get, reset, status]);
+  }, [get, reset]);
 
   useEffect(() => {
     previous.current = null;
@@ -1355,12 +1400,14 @@ function Network({ running, status, reset }) {
 
     if (transition.current) {
       const { camera, invalidate } = get();
-      const { start, from, to, zoom, homeZoom } = transition.current;
+      const { start, from, to, target, toTarget, zoom, toZoom, id } =
+        transition.current;
       const progress = window.matchMedia("(prefers-reduced-motion: reduce)")
         .matches
         ? 1
         : Math.min(1, (now - start) / 700);
       const amount = progress * progress * (3 - 2 * progress);
+      controls.current.target.lerpVectors(target, toTarget, amount);
       camera.position
         .setFromSphericalCoords(
           from.radius + (to.radius - from.radius) * amount,
@@ -1368,19 +1415,20 @@ function Network({ running, status, reset }) {
           from.theta + (to.theta - from.theta) * amount,
         )
         .add(controls.current.target);
-      camera.zoom = zoom + (homeZoom - zoom) * amount;
+      camera.zoom = zoom + (toZoom - zoom) * amount;
       camera.updateProjectionMatrix();
 
       if (progress === 1) {
         transition.current = null;
         controls.current.enableDamping = damping.current;
+
+        if (id !== null) onNavigate(id);
       } else {
         invalidate();
       }
     }
 
     controls.current?.update();
-    updateTrafficStatus(status, state.current);
   }, -1);
 
   return (
@@ -1399,7 +1447,7 @@ function Network({ running, status, reset }) {
             {i < 2 ? (
               <IMac label={`h${i + 1}`} />
             ) : i === 2 ? (
-              <MacMini label="h3" />
+              <MacMini />
             ) : (
               <MacBook label="h4" />
             )}
@@ -1407,13 +1455,13 @@ function Network({ running, status, reset }) {
           {i === 3 && <Adapters z={link.z} />}
           <group position={[4.45, 0, link.z]}>
             {i === 0 ? (
-              <Xserve label="h5" />
+              <Xserve />
             ) : i === 1 ? (
-              <CylinderPro label="h6" />
+              <CylinderPro />
             ) : i === 2 ? (
-              <MacPro label="h7" />
+              <MacPro />
             ) : (
-              <MacStudio label="h8" />
+              <MacStudio />
             )}
           </group>
         </group>
@@ -1428,7 +1476,46 @@ function Network({ running, status, reset }) {
   );
 }
 
-export default function NetworkScene({ running, status, reset }) {
+function cameraTransition(camera, orbit, position, target, zoom, id = null) {
+  const start = camera.position.clone();
+  const fromTarget = orbit.target.clone();
+  const fromZoom = camera.zoom;
+  orbit.enableDamping = false;
+  orbit.update();
+  camera.position.copy(start);
+  camera.zoom = fromZoom;
+  orbit.target.copy(fromTarget);
+  camera.updateProjectionMatrix();
+  orbit.update();
+  const from = new Spherical().setFromVector3(start.sub(fromTarget));
+  const to = new Spherical().setFromVector3(position.clone().sub(target));
+  to.theta =
+    from.theta +
+    Math.atan2(
+      Math.sin(to.theta - from.theta),
+      Math.cos(to.theta - from.theta),
+    );
+
+  return {
+    start: performance.now(),
+    from,
+    to,
+    target: fromTarget,
+    toTarget: target,
+    zoom: fromZoom,
+    toZoom: zoom,
+    id,
+  };
+}
+
+export default function NetworkScene({
+  running,
+  reset,
+  navigation,
+  animate,
+  onNavigate,
+  onReady,
+}) {
   return (
     <Canvas
       shadows="percentage"
@@ -1461,7 +1548,14 @@ export default function NetworkScene({ running, status, reset }) {
         shadow-intensity={0.6}
       />
       <directionalLight position={[5, 4, -6]} intensity={2} color="#d4d4d8" />
-      <Network running={running} status={status} reset={reset} />
+      <Network
+        running={running}
+        reset={reset}
+        navigation={navigation}
+        animate={animate}
+        onNavigate={onNavigate}
+        onReady={onReady}
+      />
     </Canvas>
   );
 }

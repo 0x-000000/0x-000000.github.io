@@ -5,7 +5,7 @@ import results from "@/lib/results.json";
 import { palette } from "@/lib/chapters";
 import {
   Choices,
-  Evidence,
+  Capture,
   Heading,
   Legend,
   Metric,
@@ -252,12 +252,12 @@ export function Windows({ running, math = false }) {
                   ]}
                 />
               </Chart>
-              <div className="exp-window-evidence">
+              <div className="exp-window-capture">
                 <div>
                   <span>Receiver ACK, 16 KiB / 44 ms run</span>
                   <strong>18,824-byte advertised window</strong>
                 </div>
-                <Evidence type="window">Inspect window</Evidence>
+                <Capture type="window">Inspect window</Capture>
               </div>
               <ResultNote>
                 The socket setting and the advertised window are different
@@ -801,12 +801,12 @@ export function Loss({ running, math = false }) {
                   ]}
                 />
               </Chart>
-              <div className="exp-loss-evidence">
+              <div className="exp-loss-capture">
                 <ResultNote>
                   The model uses the measured RTT. Means and standard deviations
                   come from 3 runs.
                 </ResultNote>
-                <Evidence>Inspect packets</Evidence>
+                <Capture>Inspect packets</Capture>
               </div>
             </div>
           </div>

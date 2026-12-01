@@ -122,18 +122,18 @@ export function Legend({ items }) {
   );
 }
 
-export function Evidence({ type = "loss", children }) {
+export function Capture({ type = "loss", children }) {
   const loss = type === "loss";
 
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" className="evidence-button">
+        <Button variant="outline" className="capture-button">
           <ScanSearch size={16} aria-hidden="true" />
-          {children || "Open in Wireshark view"}
+          {children || "View capture"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="evidence-dialog">
+      <DialogContent className="capture-dialog">
         <DialogHeader>
           <DialogTitle>
             {loss
@@ -147,11 +147,7 @@ export function Evidence({ type = "loss", children }) {
           </DialogDescription>
         </DialogHeader>
         <img
-          src={
-            loss
-              ? "evidence/fast-retransmission.png"
-              : "evidence/receive-window.png"
-          }
+          src={loss ? "fast-retransmission.png" : "receive-window.png"}
           width={loss ? 1918 : 936}
           height={loss ? 366 : 378}
           alt={

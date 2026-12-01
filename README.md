@@ -23,7 +23,7 @@ Lint runs Oxlint with React, accessibility and the shadcn arbitrary-value rule. 
 
 GitHub Pages serves this presentation at https://0x-000000.github.io/. Push source changes to `main`. GitHub Actions installs the locked dependencies, checks lint, tests and formatting, then builds and publishes `dist`.
 
-The presentation uses the lab's 174 completed trials, grouped into 58 settings with three repeats. Measured values are bundled from `src/lib/results.json`. The Wireshark screenshots are in `public/evidence`. The socket traces are measured run 1 data; diagrams and packet travel animations are explanatory illustrations. The experiment settings and measured values are unchanged.
+The presentation uses the lab's 174 completed trials, grouped into 58 settings with three repeats. Measured values are bundled from `src/lib/results.json`. The Wireshark screenshots are in `public/`. The socket traces are measured run 1 data; diagrams and packet travel animations are explanatory illustrations. The experiment settings and measured values are unchanged.
 
 The low-rate UDP experiment sends 160-byte payloads at 64 kbps alongside one Reno flow. Its one-way delay estimate comes from separate ping measurements: idle RTT / 2 + (loaded RTT - idle RTT), assuming the added RTT comes from the forward queue.
 
@@ -37,7 +37,9 @@ React Three Fiber 9 still expects `Clock`. The local Three entry uses the native
 
 The 3D scene loads on slide 1 and the topology loads on slide 3. Each has its own lazy chunk and an empty loading area. Leaving either slide stops its animation and removes the model. Hidden tabs, pause and reduced motion also stop animation.
 
-Dropped packets fall under gravity, bounce with reduced energy and friction, then fade. Both views use the same elapsed-time physics; the topology uses a deeper floor. This is a visual effect for queue drops and does not change the TCP model or measured results.
+Leaving slide 1 zooms into the first switch; returning zooms back out. Other slide transitions keep their usual fade. The opening scene keeps the small names on computer screens, without device labels or queue counters around the model.
+
+Dropped packets scatter under gravity, lose energy at each bounce, then roll with their remaining momentum and slow under friction before fading. Each packet has stable variation in its launch and rebounds. Both views use the same elapsed-time physics; the topology uses a deeper floor. This is a visual effect for queue drops and does not change the TCP model or measured results.
 
 Drag the 3D scene to rotate, scroll or pinch to zoom, and use the reset icon to return smoothly and restart the traffic simulation, including its queues and drop count. Reset preserves the pause setting. A focused canvas also accepts W A S D and plus/minus; arrow keys still change slides. Reduced motion makes the camera reset immediate. Port LEDs use [this documented dual-LED convention](https://dlcdnets.asus.com/pub/ASUS/E23697_ESC4000A-E11_UM_V7_WEB.pdf): green link/activity, orange for 100 Mbps, and an unlit speed LED at 10 Mbps. Unconnected ports stay dark. Activity pulses come from each port's simulated transmit/receive events and are held briefly so they remain visible.
 

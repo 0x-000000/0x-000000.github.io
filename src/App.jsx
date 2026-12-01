@@ -100,12 +100,17 @@ export default function App() {
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
   const [fullscreen, setFullscreen] = useState(false);
+  const [introTransition, setIntroTransition] = useState(null);
+  const navigation = useRef(0);
+  const sceneReady = useRef(false);
   const stage = useRef();
   const returnFocus = useRef();
   const [reduced, setReduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const running = !paused && !reduced && !hidden && !overview && !help;
+  const running =
+    !paused && !reduced && !hidden && !overview && !help && !introTransition;
+  const target = introTransition?.next ?? chapter;
 
   const restoreFocus = (event) => {
     event.preventDefault();
@@ -122,13 +127,53 @@ export default function App() {
     (index) => {
       if (index < 0 || index >= chapters.length) return;
 
-      setDirection(index >= chapter ? 1 : -1);
-      setChapter(index);
       setOverview(false);
+
+      if (index === (introTransition?.next ?? chapter)) return;
+
+      setDirection(index >= chapter ? 1 : -1);
       window.history.replaceState(null, "", `#${chapters[index].id}`);
+
+      if (
+        !paused &&
+        !reduced &&
+        !hidden &&
+        ((chapter === 0 && sceneReady.current) || index === 0)
+      ) {
+        setIntroTransition({
+          id:
+            introTransition?.kind === "leave" && index > 0
+              ? introTransition.id
+              : ++navigation.current,
+          kind: chapter === 0 ? (index === 0 ? "return" : "leave") : "enter",
+          next: index,
+        });
+
+        if (chapter !== 0) setChapter(index);
+
+        return;
+      }
+
+      setIntroTransition(null);
+      setChapter(index);
     },
-    [chapter],
+    [chapter, hidden, introTransition, paused, reduced],
   );
+
+  const finishIntro = useCallback(
+    (id) => {
+      if (introTransition?.id !== id) return;
+
+      if (introTransition.kind === "leave") setChapter(introTransition.next);
+
+      setIntroTransition(null);
+    },
+    [introTransition],
+  );
+
+  const ready = useCallback((value) => {
+    sceneReady.current = value;
+  }, []);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
@@ -163,10 +208,10 @@ export default function App() {
         (event.code === "Space" && !event.target.closest("button,a"))
       ) {
         event.preventDefault();
-        goTo(chapter + 1);
+        goTo(target + 1);
       } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
         event.preventDefault();
-        goTo(chapter - 1);
+        goTo(target - 1);
       } else if (event.key.toLowerCase() === "f") {
         toggleFullscreen();
       } else if (event.key.toLowerCase() === "o") {
@@ -181,7 +226,7 @@ export default function App() {
     window.addEventListener("keydown", onKey);
 
     return () => window.removeEventListener("keydown", onKey);
-  }, [chapter, goTo, toggleFullscreen]);
+  }, [target, goTo, toggleFullscreen]);
 
   useEffect(() => {
     const onHash = () => {
@@ -189,20 +234,24 @@ export default function App() {
         (item) => item.id === window.location.hash.slice(1),
       );
 
-      if (index >= 0) setChapter(index);
+      if (index >= 0) goTo(index);
     };
+    window.addEventListener("hashchange", onHash);
+
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [goTo]);
+
+  useEffect(() => {
     const onVisibility = () => setHidden(document.hidden);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onMotion = () => setReduced(motion.matches);
     const onFullscreen = () =>
       setFullscreen(Boolean(document.fullscreenElement));
-    window.addEventListener("hashchange", onHash);
     document.addEventListener("visibilitychange", onVisibility);
     motion.addEventListener("change", onMotion);
     document.addEventListener("fullscreenchange", onFullscreen);
 
     return () => {
-      window.removeEventListener("hashchange", onHash);
       document.removeEventListener("visibilitychange", onVisibility);
       motion.removeEventListener("change", onMotion);
       document.removeEventListener("fullscreenchange", onFullscreen);
@@ -219,7 +268,16 @@ export default function App() {
   let content;
 
   if (page.id === "intro")
-    content = <Cover running={running} next={() => goTo(1)} />;
+    content = (
+      <Cover
+        running={running}
+        next={() => goTo(1)}
+        navigation={introTransition}
+        animate={!paused && !reduced && !hidden}
+        onNavigate={finishIntro}
+        onReady={ready}
+      />
+    );
   else if (page.id === "setup") content = <Setup running={running} />;
   else if (page.id === "topology")
     content = <NetworkTopology running={running} />;
@@ -364,8 +422,8 @@ export default function App() {
                     variant="ghost"
                     className="previous-button"
                     aria-label="Previous slide"
-                    disabled={chapter === 0}
-                    onClick={() => goTo(chapter - 1)}
+                    disabled={target === 0}
+                    onClick={() => goTo(target - 1)}
                   >
                     <ArrowLeft size={18} aria-hidden="true" />
                   </Button>
@@ -373,16 +431,16 @@ export default function App() {
                     variant="ghost"
                     className="next-button"
                     aria-label={
-                      chapter < chapters.length - 1
-                        ? `Next slide: ${chapters[chapter + 1].name}`
+                      target < chapters.length - 1
+                        ? `Next slide: ${chapters[target + 1].name}`
                         : "End of presentation"
                     }
-                    disabled={chapter === chapters.length - 1}
-                    onClick={() => goTo(chapter + 1)}
+                    disabled={target === chapters.length - 1}
+                    onClick={() => goTo(target + 1)}
                   >
                     <span>
-                      {chapter < chapters.length - 1
-                        ? chapters[chapter + 1].name
+                      {target < chapters.length - 1
+                        ? chapters[target + 1].name
                         : "End of presentation"}
                     </span>
                     <ArrowRight size={18} aria-hidden="true" />

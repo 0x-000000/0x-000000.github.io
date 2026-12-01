@@ -16,8 +16,14 @@ import { TrafficStatus } from "./Traffic";
 const NetworkScene = lazy(() => import("./NetworkScene"));
 const Topology = lazy(() => import("./Topology"));
 
-export function Cover({ running, next }) {
-  const status = useRef();
+export function Cover({
+  running,
+  next,
+  navigation,
+  animate,
+  onNavigate,
+  onReady,
+}) {
   const [view, setView] = useState(0);
   const present = useIsPresent();
 
@@ -63,8 +69,11 @@ export function Cover({ running, next }) {
           <Suspense fallback={null}>
             <NetworkScene
               running={running && present}
-              status={status}
               reset={view}
+              navigation={navigation}
+              animate={animate}
+              onNavigate={onNavigate}
+              onReady={onReady}
             />
           </Suspense>
           <Button
@@ -73,18 +82,12 @@ export function Cover({ running, next }) {
             className="scene-reset"
             aria-label="Reset view and animation"
             title="Reset view and animation"
+            disabled={Boolean(navigation)}
             onClick={() => setView((value) => value + 1)}
           >
             <RotateCcw size={16} aria-hidden="true" />
           </Button>
         </figure>
-        <div className="cover-network-caption">
-          <span>4 senders</span>
-          <span className="network-caption-link" />
-          <strong>10 Mbps</strong>
-          <span className="network-caption-link" />
-          <span>4 receivers</span>
-        </div>
         <Legend
           items={[
             { color: palette.lime, label: "Data" },
@@ -92,7 +95,6 @@ export function Cover({ running, next }) {
             { color: palette.lavender, label: "Bottleneck" },
           ]}
         />
-        <TrafficStatus status={status} />
       </div>
     </article>
   );

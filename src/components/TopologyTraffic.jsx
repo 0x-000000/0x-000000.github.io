@@ -81,7 +81,7 @@ export function TopologyTraffic({ running, narrow, status }) {
             (floor - radius - from[1]) / 170,
             packet.id,
           );
-          x = from[0] + (packet.reverse ? 1 : -1) * fall.travel * 95;
+          x = from[0] + fall.z * 60;
           y = floor - radius - fall.height * 170;
           opacity = fall.opacity;
         } else {
