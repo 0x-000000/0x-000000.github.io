@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { motion, useIsPresent } from "motion/react";
 import {
   ArrowRight,
@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Heading, Legend, FlowDot } from "./shared";
 import { palette } from "@/lib/chapters";
 import results from "@/lib/results.json";
-import { TrafficStatus } from "./Traffic";
 
 const NetworkScene = lazy(() => import("./NetworkScene"));
 const Topology = lazy(() => import("./Topology"));
@@ -142,7 +141,6 @@ export function Setup({ running }) {
 }
 
 export function NetworkTopology({ running }) {
-  const status = useRef();
   const present = useIsPresent();
 
   return (
@@ -150,10 +148,16 @@ export function NetworkTopology({ running }) {
       <Heading title="Topology" />
       <div className="setup-network">
         <Suspense fallback={null}>
-          <Topology running={running && present} status={status} />
+          <Topology running={running && present} />
         </Suspense>
       </div>
-      <TrafficStatus status={status} />
+      <Legend
+        items={[
+          { color: palette.lime, label: "Data" },
+          { color: palette.cyan, label: "Acknowledgments" },
+          { color: palette.lavender, label: "Bottleneck" },
+        ]}
+      />
       <div className="topology-details">
         <div>
           <span>Link limit</span>

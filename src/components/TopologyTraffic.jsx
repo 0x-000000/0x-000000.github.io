@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { palette } from "@/lib/chapters";
 import { network, createTraffic, trafficAt } from "@/lib/traffic";
 import { dropAt } from "@/lib/drops";
-import { portLedOn, updateTrafficStatus } from "./Traffic";
+import { portLedOn } from "./Traffic";
 
-export function TopologyTraffic({ running, narrow, status }) {
+export function TopologyTraffic({ running, narrow }) {
   const layer = useRef();
   const time = useRef(0);
   const traffic = useMemo(() => createTraffic(), []);
@@ -121,8 +121,6 @@ export function TopologyTraffic({ running, narrow, status }) {
 
         if (slot.getAttribute("fill") !== fill) slot.setAttribute("fill", fill);
       });
-
-      updateTrafficStatus(status, state);
     }
 
     function tick(now) {
@@ -140,7 +138,7 @@ export function TopologyTraffic({ running, narrow, status }) {
     if (running) frame = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(frame);
-  }, [running, narrow, status, traffic]);
+  }, [running, narrow, traffic]);
 
   return (
     <g ref={layer} aria-hidden="true">

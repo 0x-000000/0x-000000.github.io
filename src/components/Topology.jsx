@@ -251,7 +251,7 @@ function Dongles({ narrow = false }) {
   );
 }
 
-function NarrowTopology({ running, status }) {
+function NarrowTopology({ running }) {
   return (
     <svg
       className="topology-svg"
@@ -304,7 +304,7 @@ function NarrowTopology({ running, status }) {
         stroke={palette.lavender}
         strokeWidth="7"
       />
-      <TopologyTraffic running={running} narrow status={status} />
+      <TopologyTraffic running={running} narrow />
       <SwitchNode
         x={200}
         y={290}
@@ -352,7 +352,7 @@ function NarrowTopology({ running, status }) {
   );
 }
 
-export default function Topology({ running = true, status }) {
+export default function Topology({ running = true }) {
   const [narrow, setNarrow] = useState(
     () => window.matchMedia("(max-width: 600px)").matches,
   );
@@ -365,7 +365,7 @@ export default function Topology({ running = true, status }) {
     return () => media.removeEventListener("change", change);
   }, []);
 
-  if (narrow) return <NarrowTopology running={running} status={status} />;
+  if (narrow) return <NarrowTopology running={running} />;
 
   return (
     <svg
@@ -430,7 +430,7 @@ export default function Topology({ running = true, status }) {
         stroke={palette.lavender}
         strokeWidth="7"
       />
-      <TopologyTraffic running={running} narrow={false} status={status} />
+      <TopologyTraffic running={running} narrow={false} />
       <SwitchNode x={365} y={200} label="s1" direction={0} />
       <SwitchNode x={635} y={200} label="s2" direction={1} />
       <text
