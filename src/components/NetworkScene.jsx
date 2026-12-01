@@ -690,7 +690,7 @@ function MacStudio({ label }) {
         size={[0.98, 0.46, 0.98]}
         position={[0, 0.29, 0]}
         color="#bdc3c7"
-        radius={0.2}
+        radius={0.15}
       />
       <Details
         color="#252a2d"
