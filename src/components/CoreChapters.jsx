@@ -16,7 +16,7 @@ import { TrafficStatus } from "./Traffic";
 const NetworkScene = lazy(() => import("./NetworkScene"));
 const Topology = lazy(() => import("./Topology"));
 
-export function Cover({ running, next, navigation, onReady, initialView }) {
+export function Cover({ running, next }) {
   const [view, setView] = useState(0);
   const present = useIsPresent();
 
@@ -55,13 +55,7 @@ export function Cover({ running, next, navigation, onReady, initialView }) {
           aria-label="Animated 3D dumbbell network with four sender and receiver pairs connected through a shared bottleneck"
         >
           <Suspense fallback={null}>
-            <NetworkScene
-              running={running && present}
-              reset={view}
-              onReady={onReady}
-              initialView={initialView}
-              locked={Boolean(navigation)}
-            />
+            <NetworkScene running={running && present} reset={view} />
           </Suspense>
           <Button
             variant="ghost"
@@ -69,7 +63,6 @@ export function Cover({ running, next, navigation, onReady, initialView }) {
             className="scene-reset"
             aria-label="Reset view and animation"
             title="Reset view and animation"
-            disabled={Boolean(navigation)}
             onClick={() => setView((value) => value + 1)}
           >
             <RotateCcw size={16} aria-hidden="true" />

@@ -321,35 +321,6 @@ h3 {
   cursor: grabbing;
 }
 
-.intro-zoom {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  overflow: hidden;
-  pointer-events: none;
-  will-change: opacity;
-}
-
-.intro-zoom-picture {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  will-change: transform;
-}
-
-.intro-zoom-picture canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.intro-zoom-color {
-  position: absolute;
-  inset: 0;
-  will-change: opacity;
-}
-
 .scene-reset {
   position: absolute;
   right: 12px;

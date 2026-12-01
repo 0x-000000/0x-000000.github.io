@@ -37,7 +37,6 @@ import {
   Methodology,
   Conclusion,
 } from "@/components/CoreChapters";
-import IntroZoom from "@/components/IntroZoom";
 import { MotionRunning } from "@/components/shared";
 import { chapters } from "@/lib/chapters";
 
@@ -101,19 +100,12 @@ export default function App() {
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
   const [fullscreen, setFullscreen] = useState(false);
-  const [introTransition, setIntroTransition] = useState(null);
-  const navigation = useRef(0);
-  const sceneReady = useRef(null);
-  const [lastView, setLastView] = useState(null);
-  const lastColor = useRef("#52525b");
   const stage = useRef();
   const returnFocus = useRef();
   const [reduced, setReduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const running =
-    !paused && !reduced && !hidden && !overview && !help && !introTransition;
-  const target = introTransition?.next ?? chapter;
+  const running = !paused && !reduced && !hidden && !overview && !help;
 
   const restoreFocus = (event) => {
     event.preventDefault();
@@ -132,91 +124,14 @@ export default function App() {
 
       setOverview(false);
 
-      if (index === (introTransition?.next ?? chapter)) return;
+      if (index === chapter) return;
 
       setDirection(index >= chapter ? 1 : -1);
       window.history.replaceState(null, "", `#${chapters[index].id}`);
 
-      if (
-        introTransition?.kind === "leave" &&
-        index > 0 &&
-        !paused &&
-        !reduced &&
-        !hidden
-      ) {
-        setIntroTransition({ ...introTransition, next: index });
-
-        if (chapter !== 0) setChapter(index);
-
-        return;
-      }
-
-      if (
-        !paused &&
-        !reduced &&
-        !hidden &&
-        ((chapter === 0 && sceneReady.current) || index === 0)
-      ) {
-        const started = performance.now();
-        const snapshot =
-          chapter === 0
-            ? (introTransition?.snapshot ?? sceneReady.current())
-            : null;
-
-        if (snapshot) {
-          setLastView(snapshot.view);
-          lastColor.current = snapshot.color;
-        }
-
-        setIntroTransition({
-          id: ++navigation.current,
-          kind: chapter === 0 ? (index === 0 ? "return" : "leave") : "enter",
-          next: index,
-          snapshot,
-          color: snapshot?.color ?? lastColor.current,
-          started,
-        });
-
-        return;
-      }
-
-      setIntroTransition(null);
       setChapter(index);
     },
-    [chapter, hidden, introTransition, paused, reduced],
-  );
-
-  const finishIntro = useCallback(
-    (id, covered = false) => {
-      if (introTransition?.id !== id) return;
-
-      stage.current.scrollTop = 0;
-      window.scrollTo({ top: 0, behavior: "instant" });
-      setChapter(introTransition.next);
-
-      if (!covered) setIntroTransition(null);
-    },
-    [introTransition],
-  );
-
-  const ready = useCallback(
-    (capture) => {
-      sceneReady.current = capture;
-
-      if (
-        capture &&
-        introTransition?.kind === "enter" &&
-        !introTransition.snapshot
-      ) {
-        const snapshot = capture();
-        setIntroTransition({
-          ...introTransition,
-          snapshot,
-          color: snapshot.color,
-        });
-      }
-    },
-    [introTransition],
+    [chapter],
   );
 
   const toggleFullscreen = useCallback(() => {
@@ -252,10 +167,10 @@ export default function App() {
         (event.code === "Space" && !event.target.closest("button,a"))
       ) {
         event.preventDefault();
-        goTo(target + 1);
+        goTo(chapter + 1);
       } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
         event.preventDefault();
-        goTo(target - 1);
+        goTo(chapter - 1);
       } else if (event.key.toLowerCase() === "f") {
         toggleFullscreen();
       } else if (event.key.toLowerCase() === "o") {
@@ -270,7 +185,7 @@ export default function App() {
     window.addEventListener("keydown", onKey);
 
     return () => window.removeEventListener("keydown", onKey);
-  }, [target, goTo, toggleFullscreen]);
+  }, [chapter, goTo, toggleFullscreen]);
 
   useEffect(() => {
     const onHash = () => {
@@ -312,15 +227,7 @@ export default function App() {
   let content;
 
   if (page.id === "intro")
-    content = (
-      <Cover
-        running={running}
-        next={() => goTo(1)}
-        navigation={introTransition}
-        onReady={ready}
-        initialView={lastView}
-      />
-    );
+    content = <Cover running={running} next={() => goTo(1)} />;
   else if (page.id === "setup") content = <Setup running={running} />;
   else if (page.id === "topology")
     content = <NetworkTopology running={running} />;
@@ -423,31 +330,27 @@ export default function App() {
               className="stage"
               tabIndex={-1}
             >
-              <AnimatePresence
-                mode="wait"
-                custom={{ direction, instant: Boolean(introTransition) }}
-              >
+              <AnimatePresence mode="wait" custom={direction}>
                 <motion.div
                   className="chapter-frame"
                   key={chapter}
-                  custom={{ direction, instant: Boolean(introTransition) }}
+                  custom={direction}
                   variants={{
-                    enter: ({ direction, instant }) => ({
-                      opacity: instant ? 1 : 0,
-                      x: reduced || instant ? 0 : direction * 22,
+                    enter: (direction) => ({
+                      opacity: 0,
+                      x: reduced ? 0 : direction * 22,
                     }),
                     active: { opacity: 1, x: 0 },
-                    exit: ({ direction, instant }) => ({
+                    exit: (direction) => ({
                       opacity: 0,
-                      x: reduced || instant ? 0 : -direction * 16,
-                      transition: { duration: instant ? 0 : 0.22 },
+                      x: reduced ? 0 : -direction * 16,
                     }),
                   }}
                   initial="enter"
                   animate="active"
                   exit="exit"
                   transition={{
-                    duration: introTransition ? 0 : 0.22,
+                    duration: 0.22,
                     ease: [0.22, 1, 0.36, 1],
                   }}
                 >
@@ -478,8 +381,8 @@ export default function App() {
                     variant="ghost"
                     className="previous-button"
                     aria-label="Previous slide"
-                    disabled={target === 0}
-                    onClick={() => goTo(target - 1)}
+                    disabled={chapter === 0}
+                    onClick={() => goTo(chapter - 1)}
                   >
                     <ArrowLeft size={18} aria-hidden="true" />
                   </Button>
@@ -487,16 +390,16 @@ export default function App() {
                     variant="ghost"
                     className="next-button"
                     aria-label={
-                      target < chapters.length - 1
-                        ? `Next slide: ${chapters[target + 1].name}`
+                      chapter < chapters.length - 1
+                        ? `Next slide: ${chapters[chapter + 1].name}`
                         : "End of presentation"
                     }
-                    disabled={target === chapters.length - 1}
-                    onClick={() => goTo(target + 1)}
+                    disabled={chapter === chapters.length - 1}
+                    onClick={() => goTo(chapter + 1)}
                   >
                     <span>
-                      {target < chapters.length - 1
-                        ? chapters[target + 1].name
+                      {chapter < chapters.length - 1
+                        ? chapters[chapter + 1].name
                         : "End of presentation"}
                     </span>
                     <ArrowRight size={18} aria-hidden="true" />
@@ -552,13 +455,6 @@ export default function App() {
               Slide {chapter + 1}: {chapters[chapter].name}
             </div>
 
-            {introTransition && (
-              <IntroZoom
-                transition={introTransition}
-                animate={!paused && !reduced && !hidden}
-                onFinish={finishIntro}
-              />
-            )}
             <Dialog open={overview} onOpenChange={setOverview}>
               <DialogContent
                 className="overview-dialog"
