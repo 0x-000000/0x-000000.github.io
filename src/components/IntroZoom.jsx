@@ -48,53 +48,23 @@ export default function IntroZoom({ transition, animate, onFinish }) {
       photo.replaceChildren(canvas);
       photo.style.width = `${bounds.width}px`;
       photo.style.height = `${bounds.height}px`;
-      const shiftX = window.innerWidth / 2 - bounds.x - x;
-      const shiftY = window.innerHeight / 2 - bounds.y - y;
+      const home = `translate(${bounds.x}px, ${bounds.y}px) scale(1)`;
+      const deep = `translate(${bounds.x - x * 219}px, ${bounds.y - y * 219}px) scale(220)`;
 
-      function pose(scale, amount) {
-        return `translate(${bounds.x + shiftX * amount - x * (scale - 1)}px, ${bounds.y + shiftY * amount - y * (scale - 1)}px) scale(${scale})`;
-      }
-
-      const home = pose(1, 0);
-      const deep = pose(220, 1);
-
-      play(
-        photo,
-        kind === "leave" && reversing
-          ? [
-              {
-                transform: current.transform,
-                offset: 0,
-                easing: "cubic-bezier(0.45, 0, 0.6, 1)",
-              },
-              { transform: deep, offset: 0.7 },
-              { transform: deep, offset: 1 },
-            ]
-          : kind === "leave"
-            ? [
-                { transform: home, offset: 0 },
-                { transform: pose(1.8, 0.3), offset: 0.2 },
-                { transform: pose(7, 0.75), offset: 0.4 },
-                { transform: deep, offset: 0.7 },
-                { transform: deep, offset: 1 },
-              ]
-            : kind === "return"
-              ? [
-                  {
-                    transform: current.transform || deep,
-                    offset: 0,
-                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                  },
-                  { transform: home, offset: 1 },
-                ]
-              : [
-                  { transform: deep, offset: 0 },
-                  { transform: deep, offset: 0.14 },
-                  { transform: pose(18, 0.85), offset: 0.35 },
-                  { transform: pose(3.4, 0.5), offset: 0.6 },
-                  { transform: home, offset: 1 },
-                ],
-      );
+      play(photo, [
+        {
+          transform: reversing
+            ? current.transform
+            : kind === "leave"
+              ? home
+              : deep,
+          easing:
+            kind === "leave"
+              ? "cubic-bezier(0.7, 0, 0.9, 0.25)"
+              : "cubic-bezier(0.1, 0.75, 0.3, 1)",
+        },
+        { transform: kind === "leave" ? deep : home },
+      ]);
     }
 
     const covered = kind === "leave" ? 560 : 100;
