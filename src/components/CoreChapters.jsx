@@ -16,14 +16,7 @@ import { TrafficStatus } from "./Traffic";
 const NetworkScene = lazy(() => import("./NetworkScene"));
 const Topology = lazy(() => import("./Topology"));
 
-export function Cover({
-  running,
-  next,
-  navigation,
-  animate,
-  onNavigate,
-  onReady,
-}) {
+export function Cover({ running, next, navigation, onReady, initialView }) {
   const [view, setView] = useState(0);
   const present = useIsPresent();
 
@@ -70,10 +63,9 @@ export function Cover({
             <NetworkScene
               running={running && present}
               reset={view}
-              navigation={navigation}
-              animate={animate}
-              onNavigate={onNavigate}
               onReady={onReady}
+              initialView={initialView}
+              locked={Boolean(navigation)}
             />
           </Suspense>
           <Button

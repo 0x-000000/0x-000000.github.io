@@ -37,6 +37,7 @@ import {
   Methodology,
   Conclusion,
 } from "@/components/CoreChapters";
+import IntroZoom from "@/components/IntroZoom";
 import { MotionRunning } from "@/components/shared";
 import { chapters } from "@/lib/chapters";
 
@@ -102,7 +103,9 @@ export default function App() {
   const [fullscreen, setFullscreen] = useState(false);
   const [introTransition, setIntroTransition] = useState(null);
   const navigation = useRef(0);
-  const sceneReady = useRef(false);
+  const sceneReady = useRef(null);
+  const [lastView, setLastView] = useState(null);
+  const lastColor = useRef("#52525b");
   const stage = useRef();
   const returnFocus = useRef();
   const [reduced, setReduced] = useState(
@@ -135,21 +138,44 @@ export default function App() {
       window.history.replaceState(null, "", `#${chapters[index].id}`);
 
       if (
+        introTransition?.kind === "leave" &&
+        index > 0 &&
+        !paused &&
+        !reduced &&
+        !hidden
+      ) {
+        setIntroTransition({ ...introTransition, next: index });
+
+        if (chapter !== 0) setChapter(index);
+
+        return;
+      }
+
+      if (
         !paused &&
         !reduced &&
         !hidden &&
         ((chapter === 0 && sceneReady.current) || index === 0)
       ) {
+        const started = performance.now();
+        const snapshot =
+          chapter === 0
+            ? (introTransition?.snapshot ?? sceneReady.current())
+            : null;
+
+        if (snapshot) {
+          setLastView(snapshot.view);
+          lastColor.current = snapshot.color;
+        }
+
         setIntroTransition({
-          id:
-            introTransition?.kind === "leave" && index > 0
-              ? introTransition.id
-              : ++navigation.current,
+          id: ++navigation.current,
           kind: chapter === 0 ? (index === 0 ? "return" : "leave") : "enter",
           next: index,
+          snapshot,
+          color: snapshot?.color ?? lastColor.current,
+          started,
         });
-
-        if (chapter !== 0) setChapter(index);
 
         return;
       }
@@ -161,19 +187,37 @@ export default function App() {
   );
 
   const finishIntro = useCallback(
-    (id) => {
+    (id, covered = false) => {
       if (introTransition?.id !== id) return;
 
-      if (introTransition.kind === "leave") setChapter(introTransition.next);
+      stage.current.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: "instant" });
+      setChapter(introTransition.next);
 
-      setIntroTransition(null);
+      if (!covered) setIntroTransition(null);
     },
     [introTransition],
   );
 
-  const ready = useCallback((value) => {
-    sceneReady.current = value;
-  }, []);
+  const ready = useCallback(
+    (capture) => {
+      sceneReady.current = capture;
+
+      if (
+        capture &&
+        introTransition?.kind === "enter" &&
+        !introTransition.snapshot
+      ) {
+        const snapshot = capture();
+        setIntroTransition({
+          ...introTransition,
+          snapshot,
+          color: snapshot.color,
+        });
+      }
+    },
+    [introTransition],
+  );
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
@@ -273,9 +317,8 @@ export default function App() {
         running={running}
         next={() => goTo(1)}
         navigation={introTransition}
-        animate={!paused && !reduced && !hidden}
-        onNavigate={finishIntro}
         onReady={ready}
+        initialView={lastView}
       />
     );
   else if (page.id === "setup") content = <Setup running={running} />;
@@ -380,20 +423,33 @@ export default function App() {
               className="stage"
               tabIndex={-1}
             >
-              <AnimatePresence mode="wait" custom={direction}>
+              <AnimatePresence
+                mode="wait"
+                custom={{ direction, instant: Boolean(introTransition) }}
+              >
                 <motion.div
                   className="chapter-frame"
                   key={chapter}
-                  custom={direction}
+                  custom={{ direction, instant: Boolean(introTransition) }}
                   variants={{
-                    enter: (d) => ({ opacity: 0, x: reduced ? 0 : d * 22 }),
+                    enter: ({ direction, instant }) => ({
+                      opacity: instant ? 1 : 0,
+                      x: reduced || instant ? 0 : direction * 22,
+                    }),
                     active: { opacity: 1, x: 0 },
-                    exit: (d) => ({ opacity: 0, x: reduced ? 0 : -d * 16 }),
+                    exit: ({ direction, instant }) => ({
+                      opacity: 0,
+                      x: reduced || instant ? 0 : -direction * 16,
+                      transition: { duration: instant ? 0 : 0.22 },
+                    }),
                   }}
                   initial="enter"
                   animate="active"
                   exit="exit"
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{
+                    duration: introTransition ? 0 : 0.22,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
                 >
                   <Suspense
                     fallback={
@@ -496,6 +552,13 @@ export default function App() {
               Slide {chapter + 1}: {chapters[chapter].name}
             </div>
 
+            {introTransition && (
+              <IntroZoom
+                transition={introTransition}
+                animate={!paused && !reduced && !hidden}
+                onFinish={finishIntro}
+              />
+            )}
             <Dialog open={overview} onOpenChange={setOverview}>
               <DialogContent
                 className="overview-dialog"

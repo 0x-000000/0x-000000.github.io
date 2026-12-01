@@ -1132,12 +1132,11 @@ function DroppedPackets({ links, state }) {
   );
 }
 
-function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
+function Network({ running, reset, onReady, initialView, locked }) {
   const controls = useRef();
   const transition = useRef(null);
-  const navigationValue = useRef(null);
   const homeZoom = useRef(null);
-  const entering = useRef(navigation?.kind === "enter" && animate);
+  const view = useRef(initialView);
   const resetValue = useRef(reset);
   const damping = useRef(running);
   const time = useRef(0);
@@ -1221,8 +1220,6 @@ function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
     );
 
     function cancelReset() {
-      if (transition.current?.id != null) return;
-
       transition.current = null;
       orbit.enableDamping = damping.current;
     }
@@ -1256,7 +1253,6 @@ function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
       orbit.removeEventListener("start", cancelReset);
       orbit.removeEventListener("change", invalidate);
       transition.current = null;
-      navigationValue.current = null;
       homeZoom.current = null;
       orbit.dispose();
     };
@@ -1269,24 +1265,12 @@ function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
     const ratio = homeZoom.current === null ? 1 : zoom / homeZoom.current;
     orbit.enableDamping = false;
     orbit.minZoom = zoom * 0.7;
-    orbit.maxZoom =
-      zoom *
-      ((homeZoom.current === null && entering.current) ||
-      transition.current?.id != null
-        ? 6
-        : 3);
+    orbit.maxZoom = zoom * 3;
 
     if (homeZoom.current === null) {
-      camera.position.set(8.5, 9.5, 14);
-      orbit.target.set(0, 0.15, 0);
-      camera.zoom = zoom;
-
-      if (entering.current) {
-        camera.position.sub(orbit.target).multiplyScalar(0.35);
-        orbit.target.set(-1.6, 0.25, 0);
-        camera.position.add(orbit.target);
-        camera.zoom *= 5;
-      }
+      camera.position.fromArray(view.current?.position ?? [8.5, 9.5, 14]);
+      orbit.target.fromArray(view.current?.target ?? [0, 0.15, 0]);
+      camera.zoom = zoom * (view.current?.zoom ?? 1);
     } else {
       camera.zoom *= ratio;
     }
@@ -1303,63 +1287,107 @@ function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
     invalidate();
   }, [get, size.width, size.height]);
 
-  useLayoutEffect(() => {
-    const { camera, invalidate } = get();
-    const orbit = controls.current;
-
-    if (!navigation) {
-      orbit.enabled = true;
-      orbit.maxZoom = homeZoom.current * 3;
-
-      return;
-    }
-
-    orbit.enabled = false;
-    orbit.maxZoom = homeZoom.current * 6;
-
-    if (navigation.id !== navigationValue.current) {
-      navigationValue.current = navigation.id;
-      const target =
-        navigation.kind === "leave"
-          ? new Vector3(-1.6, 0.25, 0)
-          : new Vector3(0, 0.15, 0);
-      const position =
-        navigation.kind === "leave"
-          ? camera.position
-              .clone()
-              .sub(orbit.target)
-              .multiplyScalar(0.35)
-              .add(target)
-          : new Vector3(8.5, 9.5, 14);
-      transition.current = cameraTransition(
-        camera,
-        orbit,
-        position,
-        target,
-        homeZoom.current * (navigation.kind === "leave" ? 5 : 1),
-        navigation.id,
-      );
-    }
-
-    if (!animate && transition.current) {
-      const { to, toTarget, toZoom } = transition.current;
-      orbit.target.copy(toTarget);
-      camera.position.setFromSpherical(to).add(toTarget);
-      camera.zoom = toZoom;
+  useEffect(() => {
+    onReady(() => {
+      const { camera, gl, scene } = get();
+      const orbit = controls.current;
+      const position = camera.position.clone();
+      const target = orbit.target.clone();
+      const zoom = camera.zoom;
+      transition.current = null;
+      orbit.enableDamping = false;
+      orbit.update();
+      camera.position.copy(position);
+      camera.zoom = zoom;
+      orbit.target.copy(target);
       camera.updateProjectionMatrix();
       orbit.update();
-      transition.current = null;
-      onNavigate(navigation.id);
-    }
 
-    if (!document.hidden) invalidate();
-  }, [animate, get, navigation, onNavigate]);
+      const bounds = gl.domElement.getBoundingClientRect();
+      const canvas = document.createElement("canvas");
+      canvas.width = gl.domElement.width;
+      canvas.height = gl.domElement.height;
+      const context = canvas.getContext("2d");
+      gl.render(scene, camera);
+      context.drawImage(gl.domElement, 0, 0);
+      const direction = camera.position
+        .clone()
+        .sub(new Vector3(-1.6, 0.275, 0))
+        .normalize();
+      const surfaces = [
+        [
+          [-1.6, 0.275, 0.821],
+          [0, 0, 1],
+        ],
+        [
+          [-1.6, 0.275, -0.821],
+          [0, 0, -1],
+        ],
+        [
+          [-1.039, 0.415, 0],
+          [1, 0, 0],
+        ],
+        [
+          [-2.161, 0.415, 0],
+          [-1, 0, 0],
+        ],
+        [
+          [-2.1, 0.446, 0],
+          [0, 1, 0],
+        ],
+      ];
+      surfaces.sort(
+        (a, b) =>
+          direction.dot(new Vector3(...b[1])) -
+          direction.dot(new Vector3(...a[1])),
+      );
+      const point = new Vector3(...surfaces[0][0]).project(camera);
+      const x = (point.x * 0.5 + 0.5) * bounds.width;
+      const y = (0.5 - point.y * 0.5) * bounds.height;
+      const pixel = context.getImageData(
+        Math.max(
+          0,
+          Math.min(
+            canvas.width - 1,
+            Math.round((x * canvas.width) / bounds.width),
+          ),
+        ),
+        Math.max(
+          0,
+          Math.min(
+            canvas.height - 1,
+            Math.round((y * canvas.height) / bounds.height),
+          ),
+        ),
+        1,
+        1,
+      ).data;
+
+      return {
+        canvas,
+        bounds: {
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+        },
+        x,
+        y,
+        color: `rgb(${pixel[0]} ${pixel[1]} ${pixel[2]})`,
+        view: {
+          position: camera.position.toArray(),
+          target: controls.current.target.toArray(),
+          zoom: camera.zoom / homeZoom.current,
+        },
+      };
+    });
+
+    return () => onReady(null);
+  }, [get, onReady]);
 
   useEffect(() => {
-    onReady(true);
-
-    return () => onReady(false);
-  }, [onReady]);
+    controls.current.enabled = !locked;
+  }, [locked]);
 
   useEffect(() => {
     if (reset === resetValue.current) return;
@@ -1400,7 +1428,7 @@ function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
 
     if (transition.current) {
       const { camera, invalidate } = get();
-      const { start, from, to, target, toTarget, zoom, toZoom, id } =
+      const { start, from, to, target, toTarget, zoom, toZoom } =
         transition.current;
       const progress = window.matchMedia("(prefers-reduced-motion: reduce)")
         .matches
@@ -1421,8 +1449,6 @@ function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
       if (progress === 1) {
         transition.current = null;
         controls.current.enableDamping = damping.current;
-
-        if (id !== null) onNavigate(id);
       } else {
         invalidate();
       }
@@ -1476,7 +1502,7 @@ function Network({ running, reset, navigation, animate, onNavigate, onReady }) {
   );
 }
 
-function cameraTransition(camera, orbit, position, target, zoom, id = null) {
+function cameraTransition(camera, orbit, position, target, zoom) {
   const start = camera.position.clone();
   const fromTarget = orbit.target.clone();
   const fromZoom = camera.zoom;
@@ -1504,17 +1530,15 @@ function cameraTransition(camera, orbit, position, target, zoom, id = null) {
     toTarget: target,
     zoom: fromZoom,
     toZoom: zoom,
-    id,
   };
 }
 
 export default function NetworkScene({
   running,
   reset,
-  navigation,
-  animate,
-  onNavigate,
   onReady,
+  initialView,
+  locked,
 }) {
   return (
     <Canvas
@@ -1551,10 +1575,9 @@ export default function NetworkScene({
       <Network
         running={running}
         reset={reset}
-        navigation={navigation}
-        animate={animate}
-        onNavigate={onNavigate}
         onReady={onReady}
+        initialView={initialView}
+        locked={locked}
       />
     </Canvas>
   );
