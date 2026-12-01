@@ -5,6 +5,7 @@ import {
   Color,
   CubicBezierCurve3,
   Object3D,
+  Shape,
   Spherical,
   SRGBColorSpace,
   Vector3,
@@ -17,11 +18,77 @@ import { portLedOn, updateTrafficStatus } from "./Traffic";
 
 extend({ RoundedBoxGeometry });
 
-function Block({ size, position, color = "#3f3f46", radius = 0.04 }) {
+const towerAngle = -Math.PI / 8;
+
+function Block({
+  size,
+  position,
+  color = "#3f3f46",
+  radius = 0.04,
+  metalness = 0.25,
+  roughness = 0.65,
+}) {
   return (
     <mesh position={position} castShadow receiveShadow>
       <roundedBoxGeometry args={[...size, 2, radius]} />
-      <meshStandardMaterial color={color} roughness={0.65} metalness={0.25} />
+      <meshStandardMaterial
+        color={color}
+        roughness={roughness}
+        metalness={metalness}
+      />
+    </mesh>
+  );
+}
+
+function Enclosure({
+  size: [width, height, depth],
+  position,
+  color,
+  radius,
+  metalness = 0.4,
+  roughness = 0.4,
+}) {
+  const bevel = Math.min(height / 4, 0.012);
+  const shape = useMemo(() => {
+    const outline = new Shape();
+    const x = width / 2 - bevel;
+    const z = depth / 2 - bevel;
+    const corner = radius - bevel;
+    outline.absarc(x - corner, -z + corner, corner, -Math.PI / 2, 0);
+    outline.absarc(x - corner, z - corner, corner, 0, Math.PI / 2);
+    outline.absarc(-x + corner, z - corner, corner, Math.PI / 2, Math.PI);
+    outline.absarc(-x + corner, -z + corner, corner, Math.PI, Math.PI * 1.5);
+    outline.closePath();
+
+    return outline;
+  }, [width, depth, radius, bevel]);
+
+  return (
+    <mesh
+      position={[position[0], position[1] - height / 2 + bevel, position[2]]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      castShadow
+      receiveShadow
+    >
+      <extrudeGeometry
+        args={[
+          shape,
+          {
+            depth: height - bevel * 2,
+            steps: 1,
+            curveSegments: 24,
+            bevelEnabled: true,
+            bevelThickness: bevel,
+            bevelSize: bevel,
+            bevelSegments: 3,
+          },
+        ]}
+      />
+      <meshStandardMaterial
+        color={color}
+        metalness={metalness}
+        roughness={roughness}
+      />
     </mesh>
   );
 }
@@ -54,12 +121,18 @@ function Details({ parts, color, glow = false }) {
   );
 }
 
-function Screen({ label, color }) {
+function Screen({
+  label,
+  color,
+  size = [0.94, 0.58],
+  position = [0, 0, 0.076],
+}) {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 320;
-    canvas.height = 200;
+    canvas.width = 640;
+    canvas.height = 400;
     const context = canvas.getContext("2d");
+    context.scale(2, 2);
     context.fillStyle = "#10181a";
     context.fillRect(0, 0, 320, 200);
     context.fillStyle = color;
@@ -87,100 +160,692 @@ function Screen({ label, color }) {
   useEffect(() => () => texture.dispose(), [texture]);
 
   return (
-    <mesh position={[0, 0, 0.076]}>
-      <planeGeometry args={[0.94, 0.58]} />
+    <mesh position={position}>
+      <planeGeometry args={size} />
       <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   );
 }
 
-function Host({ position, color, label }) {
+function DeviceLabel({ label, color = palette.cyan, z = 0.66 }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 160;
+    const context = canvas.getContext("2d");
+    context.scale(2, 2);
+    context.fillStyle = color;
+    context.font = "500 48px 'Geist Mono Variable', monospace";
+    context.textAlign = "center";
+    context.fillText(label, 80, 56);
+    const result = new CanvasTexture(canvas);
+    result.colorSpace = SRGBColorSpace;
+
+    return result;
+  }, [label, color]);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+
   return (
-    <group position={position}>
-      <group position={[0, 0.72, 0]} rotation={[-0.09, 0, 0]}>
-        <Block size={[1.08, 0.72, 0.15]} position={[0, 0, 0]} />
-        <Screen label={label} color={color} />
-      </group>
-      <Block size={[0.09, 0.3, 0.12]} position={[0, 0.22, 0]} color="#71717a" />
-      <Block size={[0.48, 0.055, 0.29]} position={[0, 0.055, 0.06]} />
-      <Block
-        size={[0.88, 0.05, 0.31]}
-        position={[0, 0.045, 0.5]}
-        color="#27272a"
+    <mesh position={[0, 0.07, z]} rotation={[-Math.PI / 4, 0, 0]}>
+      <planeGeometry args={[0.46, 0.23]} />
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
       />
-      <Block size={[0.14, 0.07, 0.2]} position={[0.59, 0.055, 0.5]} />
+    </mesh>
+  );
+}
+
+function Keyboard({ light = false }) {
+  return (
+    <Details
+      color={light ? "#e0e2dc" : "#35383c"}
+      parts={Array.from({ length: 44 }, (_, i) => [
+        (i % 11) * 0.075 - 0.375,
+        0,
+        Math.floor(i / 11) * 0.068 - 0.102,
+        0.061,
+        0.012,
+        0.05,
+      ])}
+    />
+  );
+}
+
+function IMac({ label }) {
+  return (
+    <group>
+      <group position={[0, 0.83, -0.08]} rotation={[-0.055, 0, 0]}>
+        <Block
+          size={[1.2, 0.84, 0.055]}
+          position={[0, 0, 0]}
+          color="#8fa48b"
+          radius={0.022}
+          metalness={0.4}
+        />
+        <Block
+          size={[1.18, 0.82, 0.016]}
+          position={[0, 0, 0.035]}
+          color="#d3d8cd"
+          radius={0.016}
+        />
+        <Block
+          size={[1.18, 0.116, 0.012]}
+          position={[0, -0.352, 0.047]}
+          color="#a6b99b"
+          radius={0.006}
+        />
+        <Screen
+          label={label}
+          color={palette.lime}
+          size={[1.1, 0.65]}
+          position={[0, 0.045, 0.048]}
+        />
+        <mesh position={[0, 0.389, 0.046]}>
+          <circleGeometry args={[0.009, 12]} />
+          <meshBasicMaterial color="#27272a" />
+        </mesh>
+        <AppleLogo
+          position={[0, 0.05, -0.03]}
+          rotation={[0, Math.PI, 0]}
+          size={0.36}
+          color="#c7d5bf"
+        />
+      </group>
+      <group rotation={[-0.16, 0, 0]}>
+        <Block
+          size={[0.22, 0.43, 0.045]}
+          position={[0, 0.24, -0.09]}
+          color="#a5b79e"
+          radius={0.015}
+          metalness={0.4}
+        />
+      </group>
+      <Block
+        size={[0.46, 0.045, 0.3]}
+        position={[0, 0.04, 0.025]}
+        color="#b2bdaa"
+        radius={0.015}
+        metalness={0.4}
+      />
+      <Block
+        size={[0.93, 0.035, 0.32]}
+        position={[0, 0.035, 0.47]}
+        color="#9ca795"
+        radius={0.014}
+      />
+      <group position={[0, 0.06, 0.47]}>
+        <Keyboard light />
+      </group>
+      <Block
+        size={[0.145, 0.055, 0.23]}
+        position={[0.58, 0.045, 0.47]}
+        color="#e4e6de"
+        radius={0.025}
+      />
+      <Block
+        size={[0.2, 0.07, 0.13]}
+        position={[0.27, 0.055, -0.12]}
+        color="#d8dbd3"
+        radius={0.02}
+      />
       <Details
-        color="#71717a"
-        parts={Array.from({ length: 21 }, (_, i) => [
-          (i % 7) * 0.11 - 0.33,
-          0.075,
-          0.41 + Math.floor(i / 7) * 0.08,
-          0.085,
-          0.012,
-          0.055,
-        ])}
+        color="#343b3e"
+        parts={[[0.374, 0.055, -0.12, 0.007, 0.041, 0.065]]}
       />
     </group>
   );
 }
 
-function Server({ position, label }) {
+function AppleLogo({
+  position,
+  rotation,
+  size = 0.34,
+  color = "#161a1c",
+  glow = false,
+}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 640;
+    const context = canvas.getContext("2d");
+    context.scale(2, 2);
+    context.translate(58.5, -133.3);
+    context.scale(14.5, 14.5);
+    const apple = new Path2D(
+      "m13.0729 17.6825a3.61 3.61 0 0 0 -1.7248 3.0365 3.5132 3.5132 0 0 0 2.1379 3.2223 8.394 8.394 0 0 1 -1.0948 2.2618c-.6816.9812-1.3943 1.9623-2.4787 1.9623s-1.3633-.63-2.613-.63c-1.2187 0-1.6525.6507-2.644.6507s-1.6834-.9089-2.4787-2.0243a9.7842 9.7842 0 0 1 -1.6628-5.2776c0-3.0984 2.014-4.7405 3.9969-4.7405 1.0535 0 1.9314.6919 2.5924.6919.63 0 1.6112-.7333 2.8092-.7333a3.7579 3.7579 0 0 1 3.1604 1.5802zm-3.7284-2.8918a3.5615 3.5615 0 0 0 .8469-2.22 1.5353 1.5353 0 0 0 -.031-.32 3.5686 3.5686 0 0 0 -2.3445 1.2084 3.4629 3.4629 0 0 0 -.8779 2.1585 1.419 1.419 0 0 0 .031.2892 1.19 1.19 0 0 0 .2169.0207 3.0935 3.0935 0 0 0 2.1586-1.1368z",
+    );
+
+    if (glow) {
+      context.shadowColor = "#e6f5ff";
+      context.shadowBlur = 34;
+    }
+
+    context.fillStyle = "#ffffff";
+    context.fill(apple);
+    const result = new CanvasTexture(canvas);
+    result.colorSpace = SRGBColorSpace;
+
+    return result;
+  }, [glow]);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+
   return (
-    <group position={position}>
+    <mesh position={position} rotation={rotation}>
+      <planeGeometry args={[size, size]} />
+      {glow ? (
+        <meshBasicMaterial
+          map={texture}
+          color={color}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+        />
+      ) : (
+        <meshStandardMaterial
+          map={texture}
+          color={color}
+          transparent
+          depthWrite={false}
+          roughness={0.3}
+          metalness={0.45}
+        />
+      )}
+    </mesh>
+  );
+}
+
+function MacBook({ label }) {
+  return (
+    <group>
       <Block
-        size={[0.96, 0.08, 0.84]}
-        position={[0, 0.05, 0]}
-        color="#18181b"
+        size={[1.22, 0.085, 0.81]}
+        position={[0, 0.07, 0.1]}
+        color="#8a9096"
+        radius={0.03}
+        metalness={0.45}
+        roughness={0.38}
       />
-      <Block size={[0.86, 1.24, 0.76]} position={[0, 0.7, 0]} color="#3f3f46" />
       <Block
-        size={[0.74, 1.1, 0.035]}
-        position={[0, 0.7, 0.39]}
-        color="#18181b"
+        size={[0.98, 0.012, 0.31]}
+        position={[0, 0.115, -0.065]}
+        color="#101113"
+        radius={0.014}
       />
-      <group position={[0, 1.05, 0.39]} scale={[0.66, 0.42, 0.3]}>
-        <Screen label={label} color={palette.cyan} />
+      <group position={[0, 0.129, -0.065]}>
+        <Keyboard />
       </group>
-      {[0.3, 0.5, 0.7].map((y) => (
-        <group key={y}>
+      <Block
+        size={[0.46, 0.008, 0.205]}
+        position={[0, 0.117, 0.31]}
+        color="#a0a5aa"
+        radius={0.013}
+        metalness={0.4}
+      />
+      <Details
+        color="#44484b"
+        parts={[-1, 1].flatMap((side) =>
+          Array.from({ length: 9 }, (_, i) => [
+            side * 0.539,
+            0.115,
+            -0.2 + i * 0.032,
+            0.047,
+            0.005,
+            0.011,
+          ]),
+        )}
+      />
+      <Block
+        size={[0.19, 0.013, 0.018]}
+        position={[0, 0.103, 0.503]}
+        color="#555b60"
+        radius={0.006}
+      />
+      <Block
+        size={[0.017, 0.029, 0.07]}
+        position={[0.615, 0.095, -0.1]}
+        color="#151719"
+        radius={0.008}
+      />
+      <group position={[0, 0.5, -0.38]} rotation={[-0.19, 0, 0]}>
+        <Block
+          size={[1.2, 0.76, 0.038]}
+          position={[0, 0, 0]}
+          color="#6b7279"
+          radius={0.023}
+          metalness={0.45}
+          roughness={0.38}
+        />
+        <Block
+          size={[1.184, 0.744, 0.012]}
+          position={[0, 0, 0.025]}
+          color="#070809"
+          radius={0.02}
+        />
+        <Screen
+          label={label}
+          color={palette.lime}
+          size={[1.14, 0.7]}
+          position={[0, 0, 0.032]}
+        />
+        <Block
+          size={[0.1, 0.027, 0.004]}
+          position={[0, 0.312, 0.036]}
+          color="#030405"
+          radius={0.012}
+        />
+        <AppleLogo
+          position={[0, 0, -0.023]}
+          rotation={[0, Math.PI, 0]}
+          color="#f5faff"
+          glow
+        />
+      </group>
+    </group>
+  );
+}
+
+function MacMini({ label }) {
+  return (
+    <group>
+      <Enclosure
+        size={[0.57, 0.045, 0.57]}
+        position={[0, 0.037, 0]}
+        color="#303438"
+        radius={0.12}
+        metalness={0.25}
+        roughness={0.65}
+      />
+      <Enclosure
+        size={[0.68, 0.25, 0.68]}
+        position={[0, 0.18, 0]}
+        color="#b9bec3"
+        radius={0.14}
+      />
+      <Details
+        color="#24282a"
+        parts={[
+          [-0.15, 0.17, 0.341, 0.065, 0.025, 0.006],
+          [-0.04, 0.17, 0.341, 0.065, 0.025, 0.006],
+          [0.1, 0.16, -0.341, 0.09, 0.08, 0.006],
+        ]}
+      />
+      <mesh position={[0.16, 0.17, 0.344]}>
+        <circleGeometry args={[0.013, 12]} />
+        <meshBasicMaterial color="#24282a" />
+      </mesh>
+      <mesh position={[0.25, 0.15, 0.344]}>
+        <circleGeometry args={[0.005, 8]} />
+        <meshBasicMaterial color="#f4f4f5" />
+      </mesh>
+      <AppleLogo
+        position={[0, 0.307, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        size={0.32}
+      />
+      <DeviceLabel label={label} color={palette.lime} z={0.49} />
+    </group>
+  );
+}
+
+function Perforations() {
+  const holes = useRef();
+  const rims = useRef();
+  const points = useMemo(
+    () =>
+      Array.from({ length: 10 }, (_, row) =>
+        Array.from({ length: row % 2 ? 4 : 5 }, (_, column) => [
+          (column - (row % 2 ? 1.5 : 2)) * 0.107,
+          (row - 4.5) * 0.106,
+        ]),
+      ).flat(),
+    [],
+  );
+
+  useLayoutEffect(() => {
+    const hole = new Object3D();
+
+    points.forEach(([x, y], i) => {
+      hole.position.set(x, y, 0);
+      hole.updateMatrix();
+      holes.current.setMatrixAt(i, hole.matrix);
+      hole.position.z = 0.005;
+      hole.updateMatrix();
+      rims.current.setMatrixAt(i, hole.matrix);
+    });
+
+    holes.current.instanceMatrix.needsUpdate = true;
+    rims.current.instanceMatrix.needsUpdate = true;
+  }, [points]);
+
+  return (
+    <group position={[0, 0.77, 0.538]}>
+      <instancedMesh ref={holes} args={[null, null, points.length]}>
+        <circleGeometry args={[0.04, 14]} />
+        <meshStandardMaterial color="#3c4449" roughness={0.8} />
+      </instancedMesh>
+      <instancedMesh ref={rims} args={[null, null, points.length]}>
+        <torusGeometry args={[0.041, 0.007, 5, 14]} />
+        <meshStandardMaterial color="#b8c0c5" roughness={0.4} metalness={0.5} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+function MacPro({ label }) {
+  const handles = useMemo(
+    () =>
+      [-0.42, 0.42].map(
+        (z) =>
+          new CubicBezierCurve3(
+            new Vector3(-0.23, 1.39, z),
+            new Vector3(-0.23, 1.65, z),
+            new Vector3(0.23, 1.65, z),
+            new Vector3(0.23, 1.39, z),
+          ),
+      ),
+    [],
+  );
+
+  return (
+    <group rotation={[0, towerAngle, 0]}>
+      <Block
+        size={[0.64, 1.25, 1.06]}
+        position={[0, 0.77, 0]}
+        color="#b9c0c5"
+        radius={0.045}
+        metalness={0.42}
+        roughness={0.4}
+      />
+      <Perforations />
+      {[-1, 1].map((side) => (
+        <AppleLogo
+          key={side}
+          position={[side * 0.322, 0.77, 0]}
+          rotation={[0, (side * Math.PI) / 2, 0]}
+          size={0.62}
+        />
+      ))}
+      {handles.map((curve, i) => (
+        <mesh key={i} castShadow>
+          <tubeGeometry args={[curve, 18, 0.026, 8, false]} />
+          <meshStandardMaterial
+            color="#ced4d8"
+            metalness={0.6}
+            roughness={0.28}
+          />
+        </mesh>
+      ))}
+      <Details
+        color="#a4adb4"
+        parts={[-1, 1].flatMap((x) =>
+          [-1, 1].map((z) => [x * 0.23, 0.095, z * 0.4, 0.048, 0.15, 0.048]),
+        )}
+      />
+      <Details
+        color="#33383d"
+        parts={[-1, 1].flatMap((x) =>
+          [-1, 1].map((z) => [x * 0.23, 0.02, z * 0.4, 0.12, 0.025, 0.14]),
+        )}
+      />
+      <Details
+        color="#525b62"
+        parts={[
+          ...Array.from({ length: 6 }, (_, i) => [
+            0,
+            0.54 + i * 0.092,
+            -0.535,
+            0.47,
+            0.033,
+            0.01,
+          ]),
+          [-0.2, 0.3, -0.539, 0.09, 0.085, 0.012],
+          [-0.07, 0.3, -0.539, 0.09, 0.085, 0.012],
+        ]}
+      />
+      <DeviceLabel label={label} z={0.69} />
+    </group>
+  );
+}
+
+function CylinderPro({ label }) {
+  return (
+    <group>
+      <mesh position={[0, 0.58, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.37, 0.37, 1.04, 48, 1, true]} />
+        <meshStandardMaterial
+          color="#1e2226"
+          metalness={0.55}
+          roughness={0.27}
+        />
+      </mesh>
+      <mesh position={[0, 0.06, 0]} castShadow>
+        <cylinderGeometry args={[0.365, 0.38, 0.08, 48]} />
+        <meshStandardMaterial
+          color="#181b1e"
+          roughness={0.45}
+          metalness={0.3}
+        />
+      </mesh>
+      <mesh position={[0, 1.09, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.318, 0.049, 10, 48]} />
+        <meshStandardMaterial
+          color="#525a60"
+          metalness={0.55}
+          roughness={0.28}
+        />
+      </mesh>
+      <mesh position={[0, 1.045, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.313, 48]} />
+        <meshBasicMaterial color="#090b0d" />
+      </mesh>
+      <Block
+        size={[0.018, 0.68, 0.2]}
+        position={[-0.367, 0.51, 0]}
+        color="#0b0d0f"
+        radius={0.008}
+      />
+      <Details
+        color="#747d83"
+        parts={[
+          ...Array.from({ length: 6 }, (_, i) => [
+            -0.38,
+            0.43 + Math.floor(i / 2) * 0.09,
+            (i % 2 ? 1 : -1) * 0.049,
+            0.012,
+            0.035,
+            0.055,
+          ]),
+          [-0.38, 0.28, -0.04, 0.012, 0.08, 0.08],
+          [-0.38, 0.28, 0.055, 0.012, 0.08, 0.08],
+        ]}
+      />
+      <AppleLogo
+        position={[-0.373, 0.97, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        size={0.2}
+        color="#7e8589"
+      />
+      <DeviceLabel label={label} z={0.54} />
+    </group>
+  );
+}
+
+function MacStudio({ label }) {
+  return (
+    <group>
+      <Enclosure
+        size={[0.79, 0.055, 0.79]}
+        position={[0, 0.042, 0]}
+        color="#3b4145"
+        radius={0.16}
+        metalness={0.25}
+        roughness={0.65}
+      />
+      <Enclosure
+        size={[0.98, 0.46, 0.98]}
+        position={[0, 0.29, 0]}
+        color="#bdc3c7"
+        radius={0.2}
+      />
+      <Details
+        color="#252a2d"
+        parts={[
+          [-0.3, 0.25, 0.491, 0.08, 0.029, 0.008],
+          [-0.15, 0.25, 0.491, 0.08, 0.029, 0.008],
+          [0.19, 0.25, 0.491, 0.23, 0.017, 0.008],
+          [-0.22, 0.22, -0.491, 0.095, 0.085, 0.008],
+          ...Array.from({ length: 12 }, (_, i) => [
+            -0.35 + i * 0.064,
+            0.36,
+            -0.491,
+            0.022,
+            0.13,
+            0.008,
+          ]),
+        ]}
+      />
+      <mesh position={[0.37, 0.25, 0.493]}>
+        <circleGeometry args={[0.008, 10]} />
+        <meshBasicMaterial color="#f4f4f5" />
+      </mesh>
+      <AppleLogo
+        position={[0, 0.522, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        size={0.42}
+      />
+      <DeviceLabel label={label} />
+    </group>
+  );
+}
+
+function Xserve({ label }) {
+  return (
+    <group>
+      <Block
+        size={[1.38, 0.23, 0.86]}
+        position={[0, 0.16, 0]}
+        color="#aeb6bc"
+        radius={0.018}
+        metalness={0.45}
+        roughness={0.4}
+      />
+      <Block
+        size={[1.42, 0.23, 0.025]}
+        position={[0, 0.16, 0.438]}
+        color="#8f999f"
+        radius={0.012}
+        metalness={0.4}
+      />
+      <AppleLogo position={[0, 0.247, 0.453]} size={0.065} color="#d6dce0" />
+      {[-0.42, 0, 0.42].map((x) => (
+        <group key={x}>
           <Block
-            size={[0.63, 0.155, 0.055]}
-            position={[0, y, 0.42]}
-            color="#3f3f46"
+            size={[0.36, 0.13, 0.018]}
+            position={[x, 0.16, 0.458]}
+            color="#c0c7cb"
             radius={0.012}
+            metalness={0.4}
           />
           <Block
-            size={[0.4, 0.025, 0.022]}
-            position={[-0.04, y, 0.46]}
-            color="#18181b"
-            radius={0.006}
+            size={[0.25, 0.023, 0.018]}
+            position={[x, 0.16, 0.474]}
+            color="#39434b"
+            radius={0.008}
           />
         </group>
       ))}
       <Details
-        color={palette.cyan}
-        glow
+        color="#59636b"
         parts={[
-          [0, 1.25, 0.415, 0.63, 0.018, 0.012],
-          ...[0.3, 0.5, 0.7].map((y) => [0.26, y, 0.453, 0.022, 0.022, 0.008]),
+          ...[-1, 1].map((side) => [
+            side * 0.745,
+            0.16,
+            0.435,
+            0.08,
+            0.18,
+            0.035,
+          ]),
+          [-0.29, 0.18, -0.435, 0.09, 0.075, 0.012],
+          [-0.15, 0.18, -0.435, 0.09, 0.075, 0.012],
         ]}
       />
       <Details
-        color="#18181b"
-        parts={Array.from({ length: 9 }, (_, i) => [
-          -0.28 + i * 0.07,
-          1.324,
-          -0.05,
-          0.025,
-          0.009,
-          0.42,
+        color={palette.cyan}
+        glow
+        parts={[-0.42, 0, 0.42].map((x) => [
+          x + 0.145,
+          0.18,
+          0.477,
+          0.013,
+          0.013,
+          0.004,
         ])}
       />
+      <DeviceLabel label={label} z={0.62} />
+    </group>
+  );
+}
+
+function Adapters({ z }) {
+  const cords = useMemo(
+    () => [
+      new CubicBezierCurve3(
+        new Vector3(-3.835, 0.095, z - 0.1),
+        new Vector3(-3.75, 0.065, z - 0.1),
+        new Vector3(-3.73, 0.065, z - 0.18),
+        new Vector3(-3.61, 0.075, z - 0.18),
+      ),
+      new CubicBezierCurve3(
+        new Vector3(-3.35, 0.075, z - 0.18),
+        new Vector3(-3.27, 0.055, z - 0.18),
+        new Vector3(-3.27, 0.055, z - 0.38),
+        new Vector3(-3.17, 0.075, z - 0.38),
+      ),
+    ],
+    [z],
+  );
+
+  return (
+    <group>
+      {cords.map((curve, i) => (
+        <Cable key={i} curve={curve} color="#e1e3de" />
+      ))}
       <Block
-        size={[0.022, 0.14, 0.23]}
-        position={[-0.44, 0.18, 0]}
-        color="#18181b"
-        radius={0.005}
+        size={[0.26, 0.09, 0.14]}
+        position={[-3.48, 0.075, z - 0.18]}
+        color="#e8e9e4"
+        radius={0.025}
+      />
+      <Block
+        size={[0.3, 0.1, 0.18]}
+        position={[-3.02, 0.075, z - 0.38]}
+        color="#e8e9e4"
+        radius={0.025}
+      />
+      <Details
+        color="#50575b"
+        parts={[
+          [-3.62, 0.075, z - 0.18, 0.018, 0.038, 0.065],
+          [-3.34, 0.075, z - 0.18, 0.018, 0.038, 0.065],
+          [-3.18, 0.075, z - 0.38, 0.018, 0.04, 0.08],
+          [-2.862, 0.075, z - 0.38, 0.012, 0.065, 0.115],
+        ]}
+      />
+      <Details
+        color="#b6a179"
+        parts={Array.from({ length: 8 }, (_, i) => [
+          -2.854,
+          0.055,
+          z - 0.42 + i * 0.0115,
+          0.008,
+          0.012,
+          0.004,
+        ])}
       />
     </group>
   );
@@ -321,12 +986,12 @@ function Switch({ x, state, direction }) {
   );
 }
 
-function Cable({ curve, bottleneck = false }) {
+function Cable({ curve, bottleneck = false, color }) {
   return (
     <mesh>
       <tubeGeometry args={[curve, 32, bottleneck ? 0.032 : 0.019, 6, false]} />
       <meshStandardMaterial
-        color={bottleneck ? palette.lavender : "#71717a"}
+        color={color ?? (bottleneck ? palette.lavender : "#71717a")}
         roughness={0.65}
         metalness={0.15}
       />
@@ -447,29 +1112,48 @@ function Network({ running, status, reset }) {
   const damping = useRef(running);
   const time = useRef(0);
   const previous = useRef(null);
-  const traffic = useMemo(() => createTraffic(), []);
-  const initial = useMemo(() => trafficAt(traffic, 0), [traffic]);
-  const state = useRef(initial);
+  const initial = useMemo(() => {
+    const model = createTraffic();
+
+    return { model, frame: trafficAt(model, 0) };
+  }, []);
+  const traffic = useRef(initial.model);
+  const state = useRef(initial.frame);
   const size = useThree((state) => state.size);
   const get = useThree((state) => state.get);
   const links = useMemo(
     () =>
       [-2.4, -0.8, 0.8, 2.4].map((z, i) => {
         const port = -0.54 + i * 0.36;
+        const sender =
+          i < 2
+            ? [-4.075, 0.055, z - 0.12]
+            : i === 2
+              ? [-4.35, 0.16, z - 0.341]
+              : [-2.854, 0.075, z - 0.38];
+        const receiver = [
+          [4.16, 0.18, z - 0.435],
+          [4.07, 0.28, z - 0.04],
+          new Vector3(-0.2, 0.3, -0.539)
+            .applyAxisAngle(new Vector3(0, 1, 0), towerAngle)
+            .add(new Vector3(4.45, 0, z))
+            .toArray(),
+          [4.23, 0.22, z - 0.491],
+        ][i];
 
         return {
           z,
           left: new CubicBezierCurve3(
-            new Vector3(-3.86, 0.12, z),
-            new Vector3(-3.05, 0.07, z),
+            new Vector3(...sender),
+            new Vector3(i === 3 ? -2.62 : -3.05, 0.07, sender[2]),
             new Vector3(-2.8, 0.07, port),
             new Vector3(-2.17, 0.27, port),
           ),
           right: new CubicBezierCurve3(
             new Vector3(2.17, 0.27, port),
             new Vector3(2.8, 0.07, port),
-            new Vector3(3.05, 0.07, z),
-            new Vector3(4.02, 0.18, z),
+            new Vector3(3.05, 0.07, receiver[2] - 0.1),
+            new Vector3(...receiver),
           ),
         };
       }),
@@ -562,6 +1246,12 @@ function Network({ running, status, reset }) {
     if (reset === resetValue.current) return;
 
     resetValue.current = reset;
+    traffic.current = createTraffic();
+    time.current = 0;
+    previous.current = null;
+    state.current = trafficAt(traffic.current, 0);
+    updateTrafficStatus(status, state.current);
+
     const { camera, size, invalidate } = get();
     const orbit = controls.current;
     const position = camera.position.clone();
@@ -590,7 +1280,7 @@ function Network({ running, status, reset }) {
       homeZoom: Math.min(size.width / 14.2, size.height / 8.2),
     };
     invalidate();
-  }, [get, reset]);
+  }, [get, reset, status]);
 
   useEffect(() => {
     previous.current = null;
@@ -606,7 +1296,7 @@ function Network({ running, status, reset }) {
     }
 
     previous.current = now;
-    state.current = trafficAt(traffic, time.current);
+    state.current = trafficAt(traffic.current, time.current);
 
     if (transition.current) {
       const { camera, invalidate } = get();
@@ -650,12 +1340,27 @@ function Network({ running, status, reset }) {
         <group key={link.z}>
           <Cable curve={link.left} />
           <Cable curve={link.right} />
-          <Host
-            position={[-4.45, 0, link.z]}
-            color={palette.lime}
-            label={`h${i + 1}`}
-          />
-          <Server position={[4.45, 0, link.z]} label={`h${i + 5}`} />
+          <group position={[-4.45, 0, link.z]}>
+            {i < 2 ? (
+              <IMac label={`h${i + 1}`} />
+            ) : i === 2 ? (
+              <MacMini label="h3" />
+            ) : (
+              <MacBook label="h4" />
+            )}
+          </group>
+          {i === 3 && <Adapters z={link.z} />}
+          <group position={[4.45, 0, link.z]}>
+            {i === 0 ? (
+              <Xserve label="h5" />
+            ) : i === 1 ? (
+              <CylinderPro label="h6" />
+            ) : i === 2 ? (
+              <MacPro label="h7" />
+            ) : (
+              <MacStudio label="h8" />
+            )}
+          </group>
         </group>
       ))}
       <Cable curve={bridge} bottleneck />
@@ -672,10 +1377,10 @@ export default function NetworkScene({ running, status, reset }) {
     <Canvas
       shadows="percentage"
       orthographic
-      dpr={[1, 1.5]}
+      dpr={3}
       camera={{ position: [8.5, 9.5, 14], zoom: 45, near: 0.1, far: 80 }}
       frameloop={running ? "always" : "demand"}
-      gl={{ antialias: true, alpha: true }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       fallback={
         <div className="canvas-fallback">
           4 senders → 10 Mbps bottleneck → 4 receivers
@@ -687,7 +1392,7 @@ export default function NetworkScene({ running, status, reset }) {
         position={[-4, 10, 6]}
         intensity={3}
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-9}
         shadow-camera-right={9}
         shadow-camera-top={7}

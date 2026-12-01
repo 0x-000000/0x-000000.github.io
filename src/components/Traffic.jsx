@@ -90,7 +90,7 @@ export function TopologyTraffic({ running, narrow, status }) {
           : [90, 165, 240, 315][packet.flow];
         const points = narrow
           ? [
-              [host, 135],
+              packet.flow === 3 ? [312, 169] : [host, 135],
               [200, 266],
               [200, 314],
               [200, 491],
@@ -98,7 +98,7 @@ export function TopologyTraffic({ running, narrow, status }) {
               [host, 678],
             ]
           : [
-              [120, host],
+              packet.flow === 3 ? [175, 284] : [120, host],
               [325, 200],
               [405, 200],
               [595, 200],

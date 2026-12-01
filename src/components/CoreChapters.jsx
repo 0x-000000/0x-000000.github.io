@@ -66,8 +66,8 @@ export function Cover({ running, next }) {
             variant="ghost"
             size="icon"
             className="scene-reset"
-            aria-label="Reset 3D view"
-            title="Reset 3D view"
+            aria-label="Reset view and animation"
+            title="Reset view and animation"
             onClick={() => setView((value) => value + 1)}
           >
             <RotateCcw size={16} aria-hidden="true" />

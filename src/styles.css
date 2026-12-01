@@ -332,9 +332,11 @@ h3 {
 
 .scene-wrap {
   position: relative;
-  width: calc(100% + 64px);
-  margin-left: -32px;
-  height: clamp(300px, 43vh, 540px);
+  width: calc(100% + 96px);
+  margin: 0 0 0 -64px;
+  height: clamp(340px, 55vh, 640px);
+  overflow: hidden;
+  border-radius: 14px;
 }
 
 .scene-wrap canvas {
@@ -352,9 +354,14 @@ h3 {
 
 .scene-reset {
   position: absolute;
-  right: 24px;
-  top: 0;
-  color: var(--muted);
+  right: 12px;
+  top: 12px;
+  z-index: 1;
+  border-color: #ffffff20;
+  background: #18181ba6;
+  color: var(--foreground);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .traffic-status {
@@ -389,7 +396,7 @@ h3 {
   justify-content: center;
   align-items: center;
   gap: 15px;
-  margin-top: -5px;
+  margin-top: 20px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -1332,6 +1339,9 @@ kbd {
   .cover {
     min-height: 410px;
   }
+  .scene-wrap {
+    height: clamp(280px, 48vh, 370px);
+  }
   .presenter-credit {
     margin-top: 22px;
   }
@@ -1413,9 +1423,9 @@ kbd {
     font-size: clamp(58px, 8vw, 80px);
   }
   .scene-wrap {
-    width: calc(100% + 25px);
-    margin-left: -15px;
-    height: 300px;
+    width: calc(100% + 32px);
+    margin-left: -16px;
+    height: 360px;
   }
   .cover-network-caption {
     gap: 8px;
@@ -1536,12 +1546,12 @@ kbd {
     margin-top: -20px;
   }
   .scene-wrap {
-    height: 265px;
-    margin-left: -15px;
-    width: calc(100% + 30px);
+    width: 100%;
+    margin-left: 0;
+    height: 330px;
   }
   .cover-network-caption {
-    margin-top: -12px;
+    margin-top: 18px;
     font-size: 12px;
     gap: 13px;
   }

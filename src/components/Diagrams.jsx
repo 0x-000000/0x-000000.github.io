@@ -4,6 +4,192 @@ import { palette } from "@/lib/chapters";
 import { FlowDot } from "./shared";
 import { TopologyTraffic } from "./Traffic";
 
+const computers = [
+  "iMac",
+  "iMac",
+  "Mac mini",
+  "MacBook Pro",
+  "Xserve",
+  "Mac Pro (2013)",
+  "Mac Pro (2019)",
+  "Mac Studio",
+];
+
+function ComputerIcon({ kind, color }) {
+  if (kind === "iMac") {
+    return (
+      <g>
+        <rect
+          x="-30"
+          y="-22"
+          width="60"
+          height="40"
+          rx="4"
+          fill="#18181b"
+          stroke={color}
+          strokeWidth="1.5"
+        />
+        <path
+          d="M-29 10H29M0 18V27M-13 27H13"
+          fill="none"
+          stroke={color}
+          strokeWidth="1.5"
+        />
+      </g>
+    );
+  }
+
+  if (kind === "MacBook Pro") {
+    return (
+      <g>
+        <rect
+          x="-26"
+          y="-24"
+          width="52"
+          height="35"
+          rx="3"
+          fill="#18181b"
+          stroke={color}
+          strokeWidth="1.5"
+        />
+        <rect x="-4" y="-21" width="8" height="2.5" rx="1.25" fill="#71717a" />
+        <path
+          d="M-27 12H27L34 21H-34ZM-9 15H9"
+          fill="#27272a"
+          stroke={color}
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      </g>
+    );
+  }
+
+  if (kind === "Mac mini" || kind === "Mac Studio") {
+    const height = kind === "Mac mini" ? 23 : 34;
+
+    return (
+      <g>
+        <rect
+          x="-25"
+          y={-height / 2}
+          width="50"
+          height={height}
+          rx="6"
+          fill="#27272a"
+          stroke={color}
+          strokeWidth="1.5"
+        />
+        <path d={`M-24 ${4 - height / 2}H24`} stroke="#52525b" />
+        <path
+          d="M-16 6H-10M-5 6H1M8 6H18"
+          stroke={color}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <circle cx="19" cy="-2" r="1.1" fill={color} />
+      </g>
+    );
+  }
+
+  if (kind === "Xserve") {
+    return (
+      <g>
+        <rect
+          x="-35"
+          y="-10"
+          width="70"
+          height="22"
+          rx="2"
+          fill="#27272a"
+          stroke={color}
+          strokeWidth="1.5"
+        />
+        <path
+          d="M-35-6H-39V8H-35M35-6H39V8H35"
+          fill="none"
+          stroke={color}
+          strokeWidth="1.5"
+        />
+        {[-26, -9, 8].map((x) => (
+          <g key={x}>
+            <rect
+              x={x}
+              y="-5"
+              width="13"
+              height="12"
+              rx="1"
+              fill="#18181b"
+              stroke="#52525b"
+            />
+            <path d={`M${x + 3} 1H${x + 10}`} stroke="#a1a1aa" />
+          </g>
+        ))}
+        <circle cx="28" cy="1" r="1.5" fill={color} />
+      </g>
+    );
+  }
+
+  if (kind === "Mac Pro (2013)") {
+    return (
+      <g>
+        <path
+          d="M-20-19V20C-20 30 20 30 20 20V-19Z"
+          fill="#18181b"
+          stroke={color}
+          strokeWidth="1.5"
+        />
+        <ellipse
+          cy="-19"
+          rx="20"
+          ry="7"
+          fill="#27272a"
+          stroke={color}
+          strokeWidth="1.5"
+        />
+        <ellipse cy="-19" rx="12" ry="3.5" fill="#09090b" />
+        <path
+          d="M12-9V18"
+          stroke="#71717a"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </g>
+    );
+  }
+
+  return (
+    <g>
+      <rect
+        x="-24"
+        y="-24"
+        width="48"
+        height="49"
+        rx="3"
+        fill="#27272a"
+        stroke={color}
+        strokeWidth="1.5"
+      />
+      <path
+        d="M-18-24V-30H-10V-24M10-24V-30H18V-24M-17 25V30M17 25V30"
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+      />
+      {Array.from({ length: 30 }, (_, i) => (
+        <circle
+          key={i}
+          cx={-16 + (i % 5) * 8}
+          cy={-15 + Math.floor(i / 5) * 6.5}
+          r="2"
+          fill="#09090b"
+          stroke="#71717a"
+          strokeWidth="0.6"
+        />
+      ))}
+    </g>
+  );
+}
+
 function HostNode({
   x,
   y,
@@ -11,62 +197,16 @@ function HostNode({
   color,
   right = false,
   labelPosition = "side",
-  server = false,
+  kind = "iMac",
 }) {
   return (
-    <g>
-      {server ? (
-        <g>
-          <rect
-            x={x - 25}
-            y={y - 26}
-            width="50"
-            height="53"
-            rx="4"
-            fill="#18181b"
-            stroke={color}
-            strokeWidth="1.5"
-          />
-          {[-15, 0, 15].map((offset) => (
-            <g key={offset}>
-              <rect
-                x={x - 19}
-                y={y + offset - 5}
-                width="38"
-                height="10"
-                rx="2"
-                fill="#27272a"
-                stroke="#52525b"
-              />
-              <path
-                d={`M${x - 13} ${y + offset}H${x + 6}`}
-                stroke="#71717a"
-                strokeWidth="1.5"
-              />
-              <circle cx={x + 13} cy={y + offset} r="1.4" fill={color} />
-            </g>
-          ))}
-        </g>
-      ) : (
-        <g>
-          <rect
-            x={x - 30}
-            y={y - 22}
-            width="60"
-            height="40"
-            rx="5"
-            fill="#18181b"
-            stroke={color}
-            strokeWidth="1.5"
-          />
-          <path
-            d={`M${x - 23} ${y + 10}H${x + 23}M${x} ${y + 18}V${y + 27}M${x - 13} ${y + 27}H${x + 13}`}
-            fill="none"
-            stroke={color}
-            strokeWidth="1.5"
-          />
-        </g>
-      )}
+    <g data-device={kind}>
+      <title>
+        {label}: {kind}
+      </title>
+      <g transform={`translate(${x} ${y})`}>
+        <ComputerIcon kind={kind} color={color} />
+      </g>
       <text
         x={labelPosition === "side" ? (right ? x + 52 : x - 52) : x}
         y={
@@ -82,6 +222,32 @@ function HostNode({
       >
         {label}
       </text>
+    </g>
+  );
+}
+
+function Dongles({ narrow = false }) {
+  const points = narrow
+    ? [
+        [339, 144],
+        [319, 162],
+      ]
+    : [
+        [141, 303],
+        [166, 289],
+      ];
+
+  return (
+    <g aria-label="Thunderbolt adapter and Ethernet adapter">
+      {points.map(([x, y], i) => (
+        <g
+          key={i}
+          transform={`translate(${x} ${y}) rotate(${narrow ? 138 : -29})`}
+        >
+          <rect x="-9" y="-4.5" width="18" height="9" rx="2" fill="#e4e4e7" />
+          <rect x="8" y="-2.3" width="2" height="4.6" rx="0.5" fill="#71717a" />
+        </g>
+      ))}
     </g>
   );
 }
@@ -175,7 +341,7 @@ function NarrowTopology({ running, status }) {
       {[40, 145, 250, 355].map((x, i) => (
         <g key={x}>
           <path
-            d={`M${x} 135L200 266M200 539L${x} 678`}
+            d={`M${x} ${i === 3 ? 130 : 135}L200 266M200 539L${x} 678`}
             stroke="#62626c"
             strokeWidth="1.5"
             fill="none"
@@ -186,6 +352,7 @@ function NarrowTopology({ running, status }) {
             label={`h${i + 1}`}
             color={palette.lime}
             labelPosition="above"
+            kind={computers[i]}
           />
           <HostNode
             x={x}
@@ -193,10 +360,11 @@ function NarrowTopology({ running, status }) {
             label={`h${i + 5}`}
             color={palette.cyan}
             labelPosition="below"
-            server
+            kind={computers[i + 4]}
           />
         </g>
       ))}
+      <Dongles narrow />
       <path
         d="M200 314V491"
         fill="none"
@@ -299,17 +467,24 @@ export function Topology({ running = true, status }) {
             stroke="#62626c"
             strokeWidth="1.5"
           />
-          <HostNode x={90} y={y} label={`h${i + 1}`} color={palette.lime} />
+          <HostNode
+            x={90}
+            y={y}
+            label={`h${i + 1}`}
+            color={palette.lime}
+            kind={computers[i]}
+          />
           <HostNode
             x={910}
             y={y}
             label={`h${i + 5}`}
             color={palette.cyan}
             right
-            server
+            kind={computers[i + 4]}
           />
         </g>
       ))}
+      <Dongles />
       <path
         d="M405 200H595"
         fill="none"
