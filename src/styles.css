@@ -549,78 +549,6 @@ h3 {
   line-height: 1.65;
 }
 
-.method-timing {
-  margin-top: auto;
-  padding-top: 40px;
-  padding-bottom: 12px;
-}
-
-.timing-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  margin-bottom: 19px;
-}
-
-.timing-heading h2 {
-  font-size: 17px;
-  font-weight: 450;
-}
-
-.timing-heading span {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.timing-track {
-  height: 56px;
-  display: flex;
-  gap: 4px;
-  font-size: 12px;
-}
-
-.warmup-window {
-  width: 16.666%;
-  background: var(--surface-2);
-  color: var(--muted);
-  display: grid;
-  place-items: center;
-  border-radius: 5px 0 0 5px;
-}
-
-.measured-window {
-  flex: 1;
-  background: #20291a;
-  border: 1px solid #405135;
-  color: var(--lime);
-  display: grid;
-  place-items: center;
-  transform-origin: left;
-  border-radius: 0 5px 5px 0;
-}
-
-.timing-ticks {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  padding-top: 10px;
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.timing-ticks > span:nth-child(2) {
-  position: absolute;
-  left: 16.666%;
-}
-
-.method-timing > p {
-  margin-top: 20px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
 .control-group {
   display: flex;
   flex-direction: column;
@@ -1234,9 +1162,6 @@ kbd {
   .method-flow {
     margin-top: 8px;
   }
-  .method-timing {
-    padding-top: 26px;
-  }
   .method-step h2 {
     font-size: 21px;
   }
@@ -1342,9 +1267,6 @@ kbd {
   }
   .method-step p {
     max-width: 34ch;
-  }
-  .method-timing {
-    padding-top: 25px;
   }
   .takeaway {
     grid-template-columns: 240px 1fr;
@@ -1466,27 +1388,6 @@ kbd {
   }
   .method-step p {
     font-size: 12px;
-  }
-  .timing-heading {
-    flex-direction: column;
-    gap: 7px;
-  }
-  .timing-heading h2 {
-    font-size: 16px;
-  }
-  .timing-heading span {
-    font-size: 11px;
-  }
-  .timing-track {
-    font-size: 10px;
-    height: 46px;
-  }
-  .warmup-window {
-    font-size: 9px;
-  }
-  .method-timing > p {
-    font-size: 12px;
-    line-height: 1.65;
   }
   .metric-value {
     font-size: 52px;

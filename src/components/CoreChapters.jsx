@@ -172,7 +172,7 @@ export function NetworkTopology({ running }) {
   );
 }
 
-export function Methodology({ running }) {
+export function Methodology() {
   const steps = [
     {
       title: "Build",
@@ -212,32 +212,6 @@ export function Methodology({ running }) {
             <p>{text}</p>
           </div>
         ))}
-      </div>
-      <div className="method-timing">
-        <div className="timing-heading">
-          <h2>One 30-second run</h2>
-          <span>Throughput measured at the receiver</span>
-        </div>
-        <div className="timing-track">
-          <span className="warmup-window">Warm-up</span>
-          <motion.span
-            className="measured-window"
-            initial={running ? { scaleX: 0 } : false}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          >
-            Measurement window
-          </motion.span>
-        </div>
-        <div className="timing-ticks">
-          <span>0 s</span>
-          <span>5 s</span>
-          <span>30 s</span>
-        </div>
-        <p>
-          Exclude the first 5 seconds. Result charts show the mean ± standard
-          deviation of three runs; single-run views are labeled.
-        </p>
       </div>
     </article>
   );
