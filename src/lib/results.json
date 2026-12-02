@@ -36,21 +36,21 @@
   "window": [
     {
       "window": 16,
-      "rtt": 24,
-      "throughput": 5.759733333333333,
-      "sd": 0.02379019405833721
+      "rtt": 20,
+      "throughput": 6.8500000000000005,
+      "sd": 0.024278385448789516
     },
     {
       "window": 32,
-      "rtt": 24,
-      "throughput": 9.5656,
-      "sd": 0.0006928203230279874
+      "rtt": 20,
+      "throughput": 9.565466666666666,
+      "sd": 0.001006644591369793
     },
     {
       "window": 64,
-      "rtt": 24,
-      "throughput": 9.563866666666666,
-      "sd": 0.0012220201853223919
+      "rtt": 20,
+      "throughput": 9.5632,
+      "sd": 0.0027712812921098983
     },
     {
       "window": 16,
@@ -72,21 +72,21 @@
     },
     {
       "window": 16,
-      "rtt": 84,
-      "throughput": 1.6365333333333334,
-      "sd": 0.042002539605758796
+      "rtt": 80,
+      "throughput": 1.7062666666666668,
+      "sd": 0.023817080705521694
     },
     {
       "window": 32,
-      "rtt": 84,
-      "throughput": 3.4401333333333333,
-      "sd": 0.00023094010767582486
+      "rtt": 80,
+      "throughput": 3.6356,
+      "sd": 0.023559286916203525
     },
     {
       "window": 64,
-      "rtt": 84,
-      "throughput": 6.906933333333333,
-      "sd": 0.023324950875260875
+      "rtt": 80,
+      "throughput": 7.2016,
+      "sd": 0.022863070659909227
     }
   ],
   "parallel": [
@@ -111,24 +111,24 @@
   ],
   "rtt": [
     {
-      "rtt": 4,
-      "throughput": 2.7702666666666667,
-      "sd": 0.35763094571545856
+      "rtt": 10,
+      "throughput": 2.7417333333333334,
+      "sd": 0.1891963354120089
     },
     {
-      "rtt": 24,
-      "throughput": 3.2590666666666666,
-      "sd": 0.33752044876323173
+      "rtt": 20,
+      "throughput": 2.490266666666667,
+      "sd": 0.34207983473647413
     },
     {
       "rtt": 40,
-      "throughput": 2.4617333333333336,
-      "sd": 0.231294213791295
+      "throughput": 2.7976,
+      "sd": 0.5050023366282578
     },
     {
-      "rtt": 84,
-      "throughput": 1.2590666666666666,
-      "sd": 0.18293620017189968
+      "rtt": 80,
+      "throughput": 1.7212,
+      "sd": 0.11059620246644998
     }
   ],
   "parking": {
@@ -3900,7 +3900,10 @@
           "algorithm": "reno"
         }
       ],
-      "events": [15.0002, 15.3055],
+      "events": [
+        15.0002,
+        15.3055
+      ],
       "counters": {
         "TcpExtTCPTimeouts": 1,
         "TcpExtTCPLossProbes": 2,
@@ -7542,7 +7545,10 @@
           "algorithm": "reno"
         }
       ],
-      "events": [15.0003, 15.3057],
+      "events": [
+        15.0003,
+        15.3057
+      ],
       "counters": {
         "TcpExtTCPTimeouts": 1,
         "TcpExtTCPLossProbes": 0,
@@ -11184,7 +11190,10 @@
           "algorithm": "reno"
         }
       ],
-      "events": [15.0018, 15.0501],
+      "events": [
+        15.0018,
+        15.0501
+      ],
       "counters": {
         "TcpExtTCPTimeouts": 0,
         "TcpExtTCPLossProbes": 1,
@@ -14862,7 +14871,9 @@
           "algorithm": "reno"
         }
       ],
-      "events": [15.0002],
+      "events": [
+        15.0002
+      ],
       "counters": {
         "TcpExtTCPTimeouts": 0,
         "TcpExtTCPLossProbes": 2,
@@ -18540,7 +18551,9 @@
           "algorithm": "reno"
         }
       ],
-      "events": [15.0003],
+      "events": [
+        15.0003
+      ],
       "counters": {
         "TcpExtTCPTimeouts": 2,
         "TcpExtTCPLossProbes": 0,
@@ -18679,38 +18692,38 @@
     "window": [
       {
         "window": 16,
-        "rtt": 24,
+        "rtt": 20,
         "advertisedBytes": 18824.0,
         "advertisedSd": 0.0,
-        "idleRttMs": 25.53333333333333,
-        "predictedMbps": 5.90390043289262,
-        "predictedRttMs": 25.53333333333333,
-        "bdpBytes": 30525.31924262439,
+        "idleRttMs": 21.333333333333332,
+        "predictedMbps": 7.060060446697882,
+        "predictedRttMs": 21.333333333333332,
+        "bdpBytes": 25504.1831792162,
         "runs": [
           {
             "rep": 1,
             "advertisedBytes": 18824.0,
-            "idleRttMs": 26.7,
-            "predictedMbps": 5.640149812734084,
-            "measuredMbps": 5.7456,
+            "idleRttMs": 21.2,
+            "predictedMbps": 7.103396226415094,
+            "measuredMbps": 6.8348,
             "socketRequestedBytes": 16384,
             "socketReceiveBytes": 32768
           },
           {
             "rep": 2,
             "advertisedBytes": 18824.0,
-            "idleRttMs": 24.9,
-            "predictedMbps": 6.047871485943776,
-            "measuredMbps": 5.7464,
+            "idleRttMs": 21.1,
+            "predictedMbps": 7.137061611374407,
+            "measuredMbps": 6.8372,
             "socketRequestedBytes": 16384,
             "socketReceiveBytes": 32768
           },
           {
             "rep": 3,
             "advertisedBytes": 18824.0,
-            "idleRttMs": 25.0,
-            "predictedMbps": 6.02368,
-            "measuredMbps": 5.7872,
+            "idleRttMs": 21.7,
+            "predictedMbps": 6.939723502304147,
+            "measuredMbps": 6.878,
             "socketRequestedBytes": 16384,
             "socketReceiveBytes": 32768
           }
@@ -18718,38 +18731,38 @@
       },
       {
         "window": 32,
-        "rtt": 24,
+        "rtt": 20,
         "advertisedBytes": 37648.0,
         "advertisedSd": 0.0,
-        "idleRttMs": 25.1,
+        "idleRttMs": 21.5,
         "predictedMbps": 9.564068692206076,
         "predictedRttMs": 31.491200000000003,
-        "bdpBytes": 30007.265521796562,
+        "bdpBytes": 25703.43461030383,
         "runs": [
           {
             "rep": 1,
             "advertisedBytes": 37648.0,
-            "idleRttMs": 25.4,
+            "idleRttMs": 21.8,
             "predictedMbps": 9.564068692206076,
-            "measuredMbps": 9.566,
+            "measuredMbps": 9.5644,
             "socketRequestedBytes": 32768,
             "socketReceiveBytes": 65536
           },
           {
             "rep": 2,
             "advertisedBytes": 37648.0,
-            "idleRttMs": 25.3,
+            "idleRttMs": 21.0,
             "predictedMbps": 9.564068692206076,
-            "measuredMbps": 9.566,
+            "measuredMbps": 9.5656,
             "socketRequestedBytes": 32768,
             "socketReceiveBytes": 65536
           },
           {
             "rep": 3,
             "advertisedBytes": 37648.0,
-            "idleRttMs": 24.6,
+            "idleRttMs": 21.7,
             "predictedMbps": 9.564068692206076,
-            "measuredMbps": 9.5648,
+            "measuredMbps": 9.5664,
             "socketRequestedBytes": 32768,
             "socketReceiveBytes": 65536
           }
@@ -18757,38 +18770,38 @@
       },
       {
         "window": 64,
-        "rtt": 24,
+        "rtt": 20,
         "advertisedBytes": 77672.0,
         "advertisedSd": 0.0,
-        "idleRttMs": 25.6,
+        "idleRttMs": 21.1,
         "predictedMbps": 9.564068692206076,
         "predictedRttMs": 64.96983867403316,
-        "bdpBytes": 30605.01981505944,
+        "bdpBytes": 25225.231175693523,
         "runs": [
           {
             "rep": 1,
             "advertisedBytes": 77672.0,
-            "idleRttMs": 25.6,
+            "idleRttMs": 21.0,
             "predictedMbps": 9.564068692206076,
-            "measuredMbps": 9.5652,
+            "measuredMbps": 9.5616,
             "socketRequestedBytes": 65536,
             "socketReceiveBytes": 131072
           },
           {
             "rep": 2,
             "advertisedBytes": 77672.0,
-            "idleRttMs": 26.8,
+            "idleRttMs": 21.2,
             "predictedMbps": 9.564068692206076,
-            "measuredMbps": 9.5636,
+            "measuredMbps": 9.5616,
             "socketRequestedBytes": 65536,
             "socketReceiveBytes": 131072
           },
           {
             "rep": 3,
             "advertisedBytes": 77672.0,
-            "idleRttMs": 24.4,
+            "idleRttMs": 21.1,
             "predictedMbps": 9.564068692206076,
-            "measuredMbps": 9.5628,
+            "measuredMbps": 9.5664,
             "socketRequestedBytes": 65536,
             "socketReceiveBytes": 131072
           }
@@ -18913,38 +18926,38 @@
       },
       {
         "window": 16,
-        "rtt": 84,
+        "rtt": 80,
         "advertisedBytes": 18341.333333333332,
-        "advertisedSd": 836.0031897865781,
-        "idleRttMs": 85.3,
-        "predictedMbps": 1.7198967041067614,
-        "predictedRttMs": 85.3,
-        "bdpBytes": 101976.88243064728,
+        "advertisedSd": 418.00159489328905,
+        "idleRttMs": 81.33333333333333,
+        "predictedMbps": 1.8044976463591842,
+        "predictedRttMs": 81.33333333333333,
+        "bdpBytes": 97234.69837076176,
         "runs": [
           {
             "rep": 1,
-            "advertisedBytes": 18824.0,
-            "idleRttMs": 85.7,
-            "predictedMbps": 1.7571995332555426,
-            "measuredMbps": 1.636,
+            "advertisedBytes": 18100.0,
+            "idleRttMs": 80.8,
+            "predictedMbps": 1.7920792079207921,
+            "measuredMbps": 1.6788,
             "socketRequestedBytes": 16384,
             "socketReceiveBytes": 32768
           },
           {
             "rep": 2,
             "advertisedBytes": 18824.0,
-            "idleRttMs": 85.5,
-            "predictedMbps": 1.7613099415204676,
-            "measuredMbps": 1.6788,
+            "idleRttMs": 80.6,
+            "predictedMbps": 1.8683870967741938,
+            "measuredMbps": 1.7212,
             "socketRequestedBytes": 16384,
             "socketReceiveBytes": 32768
           },
           {
             "rep": 3,
-            "advertisedBytes": 17376.0,
-            "idleRttMs": 84.7,
-            "predictedMbps": 1.641180637544274,
-            "measuredMbps": 1.5948,
+            "advertisedBytes": 18100.0,
+            "idleRttMs": 82.6,
+            "predictedMbps": 1.7530266343825667,
+            "measuredMbps": 1.7188,
             "socketRequestedBytes": 16384,
             "socketReceiveBytes": 32768
           }
@@ -18952,38 +18965,38 @@
       },
       {
         "window": 32,
-        "rtt": 84,
+        "rtt": 80,
         "advertisedBytes": 37648.0,
         "advertisedSd": 0.0,
-        "idleRttMs": 85.63333333333333,
-        "predictedMbps": 3.51723873868838,
-        "predictedRttMs": 85.63333333333333,
-        "bdpBytes": 102375.38529282252,
+        "idleRttMs": 82.56666666666666,
+        "predictedMbps": 3.648935433546866,
+        "predictedRttMs": 82.56666666666666,
+        "bdpBytes": 98709.15896081021,
         "runs": [
           {
             "rep": 1,
             "advertisedBytes": 37648.0,
-            "idleRttMs": 85.0,
-            "predictedMbps": 3.5433411764705878,
-            "measuredMbps": 3.44,
+            "idleRttMs": 81.1,
+            "predictedMbps": 3.713736128236745,
+            "measuredMbps": 3.6496,
             "socketRequestedBytes": 32768,
             "socketReceiveBytes": 65536
           },
           {
             "rep": 2,
             "advertisedBytes": 37648.0,
-            "idleRttMs": 86.1,
-            "predictedMbps": 3.498072009291522,
-            "measuredMbps": 3.44,
+            "idleRttMs": 82.0,
+            "predictedMbps": 3.6729756097560973,
+            "measuredMbps": 3.6488,
             "socketRequestedBytes": 32768,
             "socketReceiveBytes": 65536
           },
           {
             "rep": 3,
             "advertisedBytes": 37648.0,
-            "idleRttMs": 85.8,
-            "predictedMbps": 3.5103030303030303,
-            "measuredMbps": 3.4404,
+            "idleRttMs": 84.6,
+            "predictedMbps": 3.5600945626477545,
+            "measuredMbps": 3.6084,
             "socketRequestedBytes": 32768,
             "socketReceiveBytes": 65536
           }
@@ -18991,38 +19004,38 @@
       },
       {
         "window": 64,
-        "rtt": 84,
+        "rtt": 80,
         "advertisedBytes": 77672.0,
         "advertisedSd": 0.0,
-        "idleRttMs": 85.46666666666667,
-        "predictedMbps": 7.27066323510723,
-        "predictedRttMs": 85.46666666666667,
-        "bdpBytes": 102176.13386173491,
+        "idleRttMs": 81.0,
+        "predictedMbps": 7.671613670019424,
+        "predictedRttMs": 81.0,
+        "bdpBytes": 96836.1955085865,
         "runs": [
           {
             "rep": 1,
             "advertisedBytes": 77672.0,
-            "idleRttMs": 86.2,
-            "predictedMbps": 7.208538283062645,
-            "measuredMbps": 6.9204,
+            "idleRttMs": 80.3,
+            "predictedMbps": 7.738181818181818,
+            "measuredMbps": 7.2148,
             "socketRequestedBytes": 65536,
             "socketReceiveBytes": 131072
           },
           {
             "rep": 2,
             "advertisedBytes": 77672.0,
-            "idleRttMs": 85.2,
-            "predictedMbps": 7.293145539906103,
-            "measuredMbps": 6.9204,
+            "idleRttMs": 81.2,
+            "predictedMbps": 7.652413793103447,
+            "measuredMbps": 7.2148,
             "socketRequestedBytes": 65536,
             "socketReceiveBytes": 131072
           },
           {
             "rep": 3,
             "advertisedBytes": 77672.0,
-            "idleRttMs": 85.0,
-            "predictedMbps": 7.3103058823529405,
-            "measuredMbps": 6.88,
+            "idleRttMs": 81.5,
+            "predictedMbps": 7.624245398773006,
+            "measuredMbps": 7.1752,
             "socketRequestedBytes": 65536,
             "socketReceiveBytes": 131072
           }
