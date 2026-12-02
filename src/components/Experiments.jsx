@@ -52,7 +52,7 @@ function MathPanel(props) {
 }
 
 export function Buffers({ running, math = false }) {
-  const [packets, setPackets] = useState(37);
+  const [packets, setPackets] = useState(34);
   const row = results.queue.find((item) => item.packets === packets);
 
   return (
@@ -71,7 +71,7 @@ export function Buffers({ running, math = false }) {
             <div className="exp-inspector">
               <Choices
                 label="Queue size · packets"
-                options={[10, 37, 100, 400]}
+                options={[10, 34, 100, 400]}
                 value={packets}
                 onChange={setPackets}
               />
@@ -102,8 +102,8 @@ export function Buffers({ running, math = false }) {
                   {packets === 400
                     ? `RTT averaged ${row.rtt.toFixed(0)} ms across the 30-second runs.`
                     : packets === 10
-                      ? `10 packets delivered ${row.throughput.toFixed(2)} Mbps. A 37-packet queue delivered ${results.queue.find((item) => item.packets === 37).throughput.toFixed(2)} Mbps.`
-                      : "Beyond 37 packets, extra buffering barely changed throughput."}
+                      ? `10 packets delivered ${row.throughput.toFixed(2)} Mbps. A 34-packet queue delivered ${results.queue.find((item) => item.packets === 34).throughput.toFixed(2)} Mbps.`
+                      : "Beyond 34 packets, extra buffering barely changed throughput."}
                 </p>
               </div>
             </div>
@@ -649,7 +649,7 @@ export function Udp({ running, math = false, mode = "background" }) {
               <div className="exp-inspector">
                 <Choices
                   label="Queue size · packets"
-                  options={[10, 37, 100]}
+                  options={[10, 34, 100]}
                   value={queue}
                   onChange={setQueue}
                 />

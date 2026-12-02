@@ -83,7 +83,7 @@ export function BufferMath({ packets, setPackets, running }) {
       controls={
         <Choices
           label="Queue size · packets"
-          options={[10, 37, 100, 400]}
+          options={[10, 34, 100, 400]}
           value={packets}
           onChange={setPackets}
         />
@@ -486,7 +486,7 @@ export function UdpMath({
           <>
             <Choices
               label="Queue size · packets"
-              options={[10, 37, 100]}
+              options={[10, 34, 100]}
               value={queue}
               onChange={setQueue}
             />

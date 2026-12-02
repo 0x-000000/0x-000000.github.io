@@ -509,8 +509,9 @@ h3 {
 .method-flow {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  align-content: center;
+  flex: 1;
   gap: 45px;
-  margin-top: 22px;
 }
 
 .method-icon {
@@ -526,6 +527,13 @@ h3 {
   top: 14px;
   height: 1px;
   background: var(--line);
+}
+
+.method-signal {
+  position: absolute;
+  inset: 0;
+  background: currentcolor;
+  transform-origin: left;
 }
 
 .method-step h2 {
@@ -1158,9 +1166,6 @@ kbd {
   }
   .start-button {
     margin-top: 22px;
-  }
-  .method-flow {
-    margin-top: 8px;
   }
   .method-step h2 {
     font-size: 21px;

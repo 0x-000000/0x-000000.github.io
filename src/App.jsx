@@ -231,7 +231,8 @@ export default function App() {
   else if (page.id === "setup") content = <Setup running={running} />;
   else if (page.id === "topology")
     content = <NetworkTopology running={running} />;
-  else if (page.id === "methodology") content = <Methodology />;
+  else if (page.id === "methodology")
+    content = <Methodology running={running} />;
   else if (page.id === "packet-size")
     content = <PacketAnatomy running={running} />;
   else if (page.result)

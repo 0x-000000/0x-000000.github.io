@@ -172,7 +172,7 @@ export function NetworkTopology({ running }) {
   );
 }
 
-export function Methodology() {
+export function Methodology({ running }) {
   const steps = [
     {
       title: "Build",
@@ -202,15 +202,45 @@ export function Methodology() {
       <Heading title="Methodology" />
       <div className="method-flow">
         {steps.map(({ title, tools, text, Icon, color }, i) => (
-          <div className="method-step" key={title} data-accent={color}>
+          <motion.div
+            className="method-step"
+            key={title}
+            data-accent={color}
+            initial={running ? { opacity: 0, y: 18 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: running ? i * 0.12 : 0 }}
+          >
             <div className="method-icon">
               <Icon size={26} strokeWidth={1.4} aria-hidden="true" />
-              {i < steps.length - 1 && <span className="method-connector" />}
+              {i < steps.length - 1 && (
+                <span className="method-connector" aria-hidden="true">
+                  <motion.span
+                    className="method-signal"
+                    animate={
+                      running
+                        ? { scaleX: [0, 1, 1], opacity: [0.8, 0.8, 0] }
+                        : { scaleX: 0, opacity: 0 }
+                    }
+                    transition={
+                      running
+                        ? {
+                            duration: 1.2,
+                            delay: 0.5 + i * 1.2,
+                            repeat: Infinity,
+                            repeatDelay: 2.4,
+                            ease: "easeInOut",
+                            times: [0, 0.8, 1],
+                          }
+                        : { duration: 0 }
+                    }
+                  />
+                </span>
+              )}
             </div>
             <h2>{title}</h2>
             <strong>{tools}</strong>
             <p>{text}</p>
-          </div>
+          </motion.div>
         ))}
       </div>
     </article>
@@ -250,7 +280,7 @@ export function Conclusion({ restart }) {
       <div className="takeaways">
         <div className="takeaway">
           <span className="takeaway-number" data-accent="lavender">
-            {results.queue.find((row) => row.packets === 37).rtt.toFixed(0)}{" "}
+            {results.queue.find((row) => row.packets === 34).rtt.toFixed(0)}{" "}
             <small>→</small>{" "}
             {results.queue.find((row) => row.packets === 400).rtt.toFixed(0)}{" "}
             <small>ms</small>
@@ -258,7 +288,7 @@ export function Conclusion({ restart }) {
           <div>
             <h2>More buffer mostly added delay.</h2>
             <p>
-              Increasing the queue from 37 to 400 packets barely changed
+              Increasing the queue from 34 to 400 packets barely changed
               throughput.
             </p>
           </div>
